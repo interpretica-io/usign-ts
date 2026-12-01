@@ -1,0 +1,28 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Known usign bugs</description>
+
+    <!-- @page usign-ts-known-bugs Known usign bugs
+          @objective Regression guards of known usign bugs.
+
+          @par Tests:
+          - @ref usign-ts-known-bugs-known_bug - Known bug guard
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-known-bugs-known_bug Known bug guard
+              @objective Regression guards of known usign bugs.
+              @par Requirements: KB-1 (docs/traceability.md)
+        -->
+        <run name="known_bug">
+            <script name="known_bug">
+                <objective>Known bug guard. @md</objective>
+            </script>
+            <arg name="case_name">
+                <value>sha512_padding</value>
+            </arg>
+        </run>
+    </session>
+</package>

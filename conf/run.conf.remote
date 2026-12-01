@@ -1,0 +1,10 @@
+--opts=device/localhost
+--script=env.remote
+
+--opts=run.conf.common
+# after run.conf.common, which selects the local rcf.conf
+--conf-rcf=rcf.conf.remote
+
+--tester-req=!LONG_TERM
+--tester-req=!ULTRA_LONG_TERM
+--tester-req=!FUZZ

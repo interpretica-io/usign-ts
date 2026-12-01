@@ -1,0 +1,61 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Host-posture baseline of the IUT agent</description>
+
+    <!-- @page usign-ts-host-baseline Host-posture baseline of the IUT agent
+          @objective Who can touch the machine usign runs on: accounts, account integrity, filesystem permissions, process owners. Every check has a known-bad control.
+
+          @par Tests:
+          - @ref usign-ts-host-baseline-accounts - Account database audit
+          - @ref usign-ts-host-baseline-account_integrity - Account integrity cross-check
+          - @ref usign-ts-host-baseline-fs_perm - Filesystem permission audit
+          - @ref usign-ts-host-baseline-proc_owner - Owning user of every process
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-host-baseline-accounts Account database audit
+              @objective Who can touch the machine usign runs on: accounts, account integrity, filesystem permissions, process owners. Every check has a known-bad control.
+              @par Requirements: REQ-HOST-1 (docs/traceability.md)
+        -->
+        <run name="accounts">
+            <script name="accounts">
+                <objective>Account database audit. @md</objective>
+            </script>
+        </run>
+        <!-- @page usign-ts-host-baseline-account_integrity Account integrity cross-check
+              @objective Who can touch the machine usign runs on: accounts, account integrity, filesystem permissions, process owners. Every check has a known-bad control.
+              @par Requirements: REQ-HOST-2 (docs/traceability.md)
+        -->
+        <run name="account_integrity">
+            <script name="account_integrity">
+                <objective>Account integrity cross-check. @md</objective>
+            </script>
+        </run>
+        <!-- @page usign-ts-host-baseline-fs_perm Filesystem permission audit
+              @objective Who can touch the machine usign runs on: accounts, account integrity, filesystem permissions, process owners. Every check has a known-bad control.
+              @par Requirements: REQ-HOST-3 (docs/traceability.md)
+        -->
+        <run name="fs_perm">
+            <script name="fs_perm">
+                <objective>Filesystem permission audit. @md</objective>
+            </script>
+            <arg name="roots">
+                <value>smoke</value>
+            </arg>
+        </run>
+        <!-- @page usign-ts-host-baseline-proc_owner Owning user of every process
+              @objective Who can touch the machine usign runs on: accounts, account integrity, filesystem permissions, process owners. Every check has a known-bad control.
+              @par Requirements: REQ-HOST-4 (docs/traceability.md)
+        -->
+        <run name="proc_owner">
+            <script name="proc_owner">
+                <objective>Owning user of every process. @md</objective>
+            </script>
+            <arg name="expected_root">
+                <value>init,systemd,sshd,cron,dockerd,containerd,sudo,su,rsyslogd,systemd-journal,systemd-udevd,systemd-logind,agetty,dbus-daemon,polkitd</value>
+            </arg>
+        </run>
+    </session>
+</package>

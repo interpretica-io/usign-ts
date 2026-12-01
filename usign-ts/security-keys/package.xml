@@ -1,0 +1,30 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Signing key handling</description>
+
+    <!-- @page usign-ts-security-keys Signing key handling
+          @objective The build key: its mode, corruption, and key files usign cannot read back.
+
+          @par Tests:
+          - @ref usign-ts-security-keys-key_handling - Signing key handling
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-security-keys-key_handling Signing key handling
+              @objective The build key: its mode, corruption, and key files usign cannot read back.
+              @par Requirements: REQ-KEY-1..3 (docs/traceability.md)
+        -->
+        <run name="key_handling">
+            <script name="key_handling">
+                <objective>Signing key handling. @md</objective>
+            </script>
+            <arg name="case_name">
+                <value>seckey_mode</value>
+                <value>seckey_checksum</value>
+                <value>comment_newline</value>
+            </arg>
+        </run>
+    </session>
+</package>

@@ -1,0 +1,31 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>usign deployed the QSDK/OpenWrt way</description>
+
+    <!-- @page usign-ts-deployment usign deployed the QSDK/OpenWrt way
+          @objective The OpenWrt 21.02 recipes for usign, libubox, opkg-key and the build key, reproduced in a staged root, then checked file by file, dependency by dependency, and through opkg-key verify.
+
+          @par Tests:
+          - @ref usign-ts-deployment-deploy - Deployment and its manifest
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-deployment-deploy Deployment and its manifest
+              @objective The OpenWrt 21.02 recipes for usign, libubox, opkg-key and the build key, reproduced in a staged root, then checked file by file, dependency by dependency, and through opkg-key verify.
+              @par Requirements: REQ-DEP-1..4 (docs/traceability.md)
+        -->
+        <run name="deploy">
+            <script name="deploy">
+                <objective>Deployment and its manifest. @md</objective>
+            </script>
+            <arg name="case_name">
+                <value>install</value>
+                <value>files</value>
+                <value>deps</value>
+                <value>smoke</value>
+            </arg>
+        </run>
+    </session>
+</package>

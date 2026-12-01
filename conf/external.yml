@@ -10,14 +10,13 @@
 # alongside this file. Run dispatcher.sh --update-external to move
 # it on.
 #
-# Only the tsf-* modules this suite composes are declared (see COVERAGE.md):
-# the host-baseline needs tsf_fs + tsf_kernel; exposure needs tsf_cybersec,
-# tsf_memorymap. The dns-audit group
-# carries its own DSI client, so it needs no extra tsf module.
+# Only the tsf-* modules this suite composes are declared: the
+# host-baseline group needs tsf_fs, which builds on tsf_kernel (the
+# tapi_kernel_issues list every finding lands in) and tsf_devtool.
 
 repositories:
-  # Dependency chain tsf_devtool -> tsf_kernel -> tsf_cybersec -> leaf is
-  # declared in full both here and in conf/builder.conf.
+  # Dependency chain tsf_devtool -> tsf_kernel -> tsf_fs, declared in
+  # full both here and in conf/builder.conf.
   - name: tsf_devtool
     url: https://github.com/interpretica-io/tsf-devtool.git
     ref: main
@@ -28,19 +27,8 @@ repositories:
     ref: main
     libs:
       - tapi_kernel
-  - name: tsf_cybersec
-    url: https://github.com/interpretica-io/tsf-cybersec.git
-    ref: main
-    libs:
-      # tapi_binscan / tapi_netexpose are part of the tapi_cybersec lib
-      - tapi_cybersec
   - name: tsf_fs
     url: https://github.com/interpretica-io/tsf-fs.git
     ref: main
     libs:
       - tapi_fs
-  - name: tsf_memorymap
-    url: https://github.com/interpretica-io/tsf-memorymap.git
-    ref: main
-    libs:
-      - tapi_memmap

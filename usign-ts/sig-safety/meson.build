@@ -1,10 +1,8 @@
 # Copyright (C) 2026 Interpretica Unipessoal Lda
 
 tests = [
-    'prologue',
-    'epilogue',
-    'sig_audit',
-]
+    'sig_verdict',
+] 
 
 foreach test : tests
     test_exe = test

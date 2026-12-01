@@ -6,7 +6,6 @@
 --tester-req=!LONG_TERM
 --tester-req=!ULTRA_LONG_TERM
 
-# Default profile skips intrusive and design-only groups. A lab/CI profile
-# opts in with the matching --tester-req=<id> (see COVERAGE.md).
---tester-req=!AFP_WRITE
+# Default profile: everything but the long fuzzing campaign. A lab/CI
+# profile opts in with --tester-req=FUZZ.
 --tester-req=!FUZZ

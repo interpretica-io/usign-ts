@@ -1,48 +1,32 @@
 <?xml version="1.0" ?>
 <package version="1.0">
-    <description>opkg feed-signature trust-decision audit of QSDK usign</description>
+    <description>opkg feed-signature trust decision</description>
 
-    <!-- @page usign-ts-sig-safety Signature-verification Group
-          @objective Audit the supply-chain trust decision behind opkg: usign's
-          ed25519 verification of package-feed signatures. The sig-audit probe
-          builds usign, signs a Packages-like index, and checks the verdict on
-          the genuine triple and on the three ways an attacker breaks it. The
-          bad cases are known-bad controls proving the check can trip, so a
-          clean verdict on the genuine triple is trustworthy.
+    <!-- @page usign-ts-sig-safety opkg feed-signature trust decision
+          @objective The genuine (message, key, signature) triple is accepted; every way an attacker breaks it is rejected.
 
-          @par Ground truth (the trust decision):
-          - genuine (message, key, signature) -> must be accepted
-          - tampered message / wrong key / tampered signature -> must be rejected
-
-          @par Test Groups:
-          - @ref usign-ts-sig-safety-sig_audit - the signature trust battery
-
-          @par Notes:
-          - The DUT is usign as Qualcomm QSDK ships it (pin f1f65026, 2020),
-            built from source by scripts/build-dut.sh.
+          @par Tests:
+          - @ref usign-ts-sig-safety-sig_verdict - Signature trust decision
     -->
 
     <author mailto="aleksandr.terentev@interpretica.io" />
 
     <session track_conf="silent">
-        <prologue>
-            <script name="prologue">
-                <objective>Ensure a Test Agent to run the sig-audit probe on. @md</objective>
-            </script>
-        </prologue>
-        <epilogue>
-            <script name="epilogue">
-                <objective>Finalize the sig-safety group (stateless). @md</objective>
-            </script>
-        </epilogue>
-        <!-- @page usign-ts-sig-safety-sig_audit Signature verification
-              @objective Run the sig-audit probe and report whether usign accepts
-              the genuine signature and rejects the tampered/wrong-key ones.
+        <!-- @page usign-ts-sig-safety-sig_verdict Signature trust decision
+              @objective The genuine (message, key, signature) triple is accepted; every way an attacker breaks it is rejected.
+              @par Requirements: REQ-SIG-1..5 (docs/traceability.md)
         -->
-        <run name="sig_audit">
-            <script name="sig_audit">
-                <objective>Run the sig-audit ed25519 feed-signature probe. @md</objective>
+        <run name="sig_verdict">
+            <script name="sig_verdict">
+                <objective>Signature trust decision. @md</objective>
             </script>
+            <arg name="case_name">
+                <value>valid</value>
+                <value>tampered_msg</value>
+                <value>wrong_key</value>
+                <value>tampered_sig</value>
+                <value>truncated_sig</value>
+            </arg>
         </run>
     </session>
 </package>

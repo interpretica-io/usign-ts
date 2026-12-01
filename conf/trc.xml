@@ -1,25 +1,120 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <trc_db unknown_exp_status="passed_ok">
   <test name="usign-ts" type="package">
-    <objective>usign Security Test Suite</objective>
-    <iter result="PASSED">
-      <test name="prologue" type="script"><objective>Test suite prologue</objective>
-        <iter result="PASSED"/></test>
-      <test name="sig-safety" type="package">
-        <objective>opkg feed-signature verification</objective>
-        <iter result="PASSED">
-          <test name="prologue" type="script"><objective>Group prologue</objective>
-            <iter result="PASSED"/></test>
-          <test name="sig_audit" type="script">
-            <objective>usign accepts the genuine signature and rejects the bad ones</objective>
-            <iter result="PASSED"/>
+    <objective>usign Security Test Suite</objective><notes/>
+    <iter result="PASSED"><notes/>
+      <test name="prologue" type="script"><objective>Suite prologue</objective><notes/><iter result="PASSED"><notes/></iter></test>
+      <test name="host-baseline" type="package"><objective>Host-posture baseline of the IUT agent</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="accounts" type="script"><objective>Account database audit</objective><notes/>
+              <iter result="PASSED"><notes/></iter>
           </test>
-          <test name="epilogue" type="script"><objective>Group epilogue</objective>
-            <iter result="PASSED"/></test>
+          <test name="account_integrity" type="script"><objective>Account integrity cross-check</objective><notes/>
+              <iter result="PASSED"><notes/></iter>
+          </test>
+          <test name="fs_perm" type="script"><objective>Filesystem permission audit</objective><notes/>
+              <iter result="PASSED"><arg name="roots">smoke</arg><notes/></iter>
+          </test>
+          <test name="proc_owner" type="script"><objective>Owning user of every process</objective><notes/>
+              <iter result="PASSED"><arg name="expected_root">init,systemd,sshd,cron,dockerd,containerd,sudo,su,rsyslogd,systemd-journal,systemd-udevd,systemd-logind,agetty,dbus-daemon,polkitd</arg><notes/></iter>
+          </test>
         </iter>
       </test>
-      <test name="epilogue" type="script"><objective>Test suite epilogue</objective>
-        <iter result="PASSED"/></test>
+      <test name="deployment" type="package"><objective>usign deployed the QSDK/OpenWrt way</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="deploy" type="script"><objective>Deployment and its manifest</objective><notes/>
+              <iter result="PASSED"><arg name="case_name">install</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">files</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">deps</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">smoke</arg><notes/></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="sig-safety" type="package"><objective>opkg feed-signature trust decision</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="sig_verdict" type="script"><objective>Signature trust decision</objective><notes/>
+              <iter result="PASSED"><arg name="case_name">valid</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">tampered_msg</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">wrong_key</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">tampered_sig</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">truncated_sig</arg><notes/></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="security-verify" type="package"><objective>Verification under abuse</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="verify_abuse" type="script"><objective>Verify path abuse</objective><notes/>
+              <iter result="FAILED"><arg name="case_name">s_malleability</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>non-canonical signature scalar S+L accepted</verdict></result></results>
+              </iter>
+              <iter result="FAILED"><arg name="case_name">small_order_key</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>small-order public key verifies any message</verdict></result></results>
+              </iter>
+              <iter result="FAILED"><arg name="case_name">keyid_mismatch_file</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>key ID of signature and public key not compared</verdict></result></results>
+              </iter>
+              <iter result="FAILED"><arg name="case_name">keyid_mismatch_dir</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>key file in key directory not checked against its key ID</verdict></result></results>
+              </iter>
+              <iter result="FAILED"><arg name="case_name">comment_header</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>signature file without untrusted comment header accepted</verdict></result></results>
+              </iter>
+              <iter result="FAILED"><arg name="case_name">msg_read_error</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>verify hangs when the message cannot be read</verdict></result></results>
+              </iter>
+          </test>
+        </iter>
+      </test>
+      <test name="security-keys" type="package"><objective>Signing key handling</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="key_handling" type="script"><objective>Signing key handling</objective><notes/>
+              <iter result="FAILED"><arg name="case_name">seckey_mode</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>secret key file readable by group or others</verdict></result></results>
+              </iter>
+              <iter result="FAILED"><arg name="case_name">seckey_checksum</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>corrupted secret key used for signing without error</verdict></result></results>
+              </iter>
+              <iter result="FAILED"><arg name="case_name">comment_newline</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>key generation reports success for an unreadable key</verdict></result></results>
+              </iter>
+          </test>
+        </iter>
+      </test>
+      <test name="security-io" type="package"><objective>Output errors and limits</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="io_errors" type="script"><objective>Output errors and limits</objective><notes/>
+              <iter result="FAILED"><arg name="case_name">sign_write_error</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>sign reports success when the signature cannot be written</verdict></result></results>
+              </iter>
+              <iter result="FAILED"><arg name="case_name">keygen_write_error</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>keygen reports success when the secret key cannot be written</verdict></result></results>
+              </iter>
+              <iter result="FAILED"><arg name="case_name">sign_empty_msg</arg><notes>open usign bug, docs/findings-intake.md</notes>
+                <results><result value="FAILED"><verdict>empty message cannot be signed</verdict></result></results>
+              </iter>
+          </test>
+        </iter>
+      </test>
+      <test name="known-bugs" type="package"><objective>Known usign bugs</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="known_bug" type="script"><objective>Known bug guard</objective><notes/>
+              <iter result="PASSED"><arg name="case_name">sha512_padding</arg><notes/></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="analyzer" type="package"><objective>Static analyzer findings</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="finding" type="script"><objective>Analyzer finding triage</objective><notes/>
+              <iter result="PASSED"><arg name="case_name">alloca_escape</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">shift_negative</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">void_ptr_arith</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">arg_order</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">fuzz</arg><notes/></iter>
+              <iter result="PASSED"><arg name="case_name">fuzz_long</arg><notes/></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="epilogue" type="script"><objective>Suite epilogue</objective><notes/><iter result="PASSED"><notes/></iter></test>
     </iter>
   </test>
 </trc_db>

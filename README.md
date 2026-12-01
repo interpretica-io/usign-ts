@@ -1,58 +1,54 @@
-# usign-ts: usign package signature verification security test suite
+# usign-ts: usign package signature verification test suite
 
-Target: usign, the ed25519 signify-replacement that verifies OpenWrt package-feed
-signatures. It is the supply-chain trust decision behind `opkg`. A
-signature-verification flaw here lets an attacker who controls the feed, or a
-MITM on the download, ship forged packages. This suite checks that trust decision
-directly.
+Target: usign, the ed25519 signify replacement that signs and verifies
+OpenWrt/QSDK package-feed indexes — the trust decision behind `opkg`.
 
-## Pins (QSDK `win_qsdk.common.1.0.r50` @ `16fe32f0`)
+Pin (QSDK `win_qsdk.common.1.0.r50`): usign `f1f65026` (2020-05-23, the
+same commit OpenWrt 21.02 ships) built `-DUSE_LIBUBOX=on`, libubox
+`49056d17`. `scripts/build-dut.sh` builds it into `build-dut/` (release,
+package, coverage and ASan/UBSan builds); the suite prologue runs it once.
 
-- usign: `git.openwrt.org/project/usign.git` @ `f1f65026` (2020-05-23), built with
-  `-DUSE_LIBUBOX=on` as QSDK does. Dep: libubox `49056d17`.
-- `scripts/build-dut.sh` builds libubox and usign into a local prefix and produces
-  `build/usign.bin`.
+## Groups
 
-The pin is from 2020. QSDK ships a five-year-old usign, so the suite is a good
-place to catch a verification regression against it.
+| Group | What it proves |
+|---|---|
+| host-baseline | accounts, account integrity, filesystem permissions, process owners of the agent |
+| deployment | the OpenWrt recipes for usign/libubox/opkg-key/build key, reproduced and checked; `opkg-key verify` end to end |
+| sig-safety | genuine signature accepted; tampered message/signature, wrong key, truncated signature rejected |
+| security-verify | RFC 8032 strictness, key-ID binding, file format, read errors |
+| security-keys | build key mode, corrupted keys, key files usign cannot read back |
+| security-io | write errors, empty message |
+| known-bugs | SHA-512 padding regression guard against the RFC 8032 reference |
+| analyzer | every cppcheck/clang finding triaged with a run; parser fuzzing under ASan/UBSan |
 
-## Probe: `sig-audit` (the signature trust decision)
+Every case runs on the IUT agent (`probes/*.sh`), with the shipped binary
+under strace (trace expectations checked) and the coverage build proving
+the flagged lines ran. Requirements, threat model and findings: `docs/`.
 
-`sig-audit/run.sh` generates a signing keypair, signs a `Packages`-like feed
-index, and checks usign's verdict on the genuine triple and on the three ways an
-attacker breaks it. The bad cases are the known-bad controls. Each must be
-rejected, which proves the check can trip.
+## Findings at the pin (also in upstream master)
 
-| case | input | expected |
-|---|---|---|
-| `valid` | genuine (message, key, signature) | accepted |
-| `tampered_msg` | one byte of the signed index flipped | rejected |
-| `wrong_key` | verified against an unrelated public key | rejected |
-| `tampered_sig` | one byte of the base64 signature flipped | rejected |
+Expected FAILED in `conf/trc.xml`, details in `docs/findings-intake.md`:
 
-### Result (native x86_64 host)
-
-```
-valid=accepted
-tampered_msg=rejected
-wrong_key=rejected
-tampered_sig=rejected
-conformant=yes
-```
-
-usign accepts only the genuine triple and rejects every tampered or wrong-key
-variant.
+- S+L accepted (RFC 8032 §5.1.7 malleability)
+- small-order public key verifies any message
+- key ID of signature and key not compared
+- no "untrusted comment:" header check
+- `-V` loops forever on a read error of the message
+- secret key created 0644 under umask 022
+- secret key checksum never checked by `-S`
+- `-G` reports success for an unreadable key (newline in `-c`)
+- `-S`/`-G` exit 0 when the output cannot be written
+- an empty message cannot be signed
 
 ## Run
 
-The suite needs the Test Environment framework as a sibling checkout:
+TE as a sibling checkout:
 
 ```
 git clone https://github.com/interpretica-io/test-environment ../test-environment
+./scripts/run.sh docker guess --cfg=localhost     # Docker (recommended)
+./scripts/run.sh guess --cfg=localhost            # native Linux
+./scripts/run.sh guess --cfg=remote               # IUT on TE_IUT over ssh
 ```
 
-Run the suite:
-
-```
-./scripts/run.sh guess --cfg=localhost
-```
+`--tester-req=FUZZ` adds the 20000-iteration fuzzing campaign.

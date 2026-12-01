@@ -54,9 +54,19 @@ for env_var in "${ARRAY[@]}"; do
     ENV_VARS="${ENV_VARS} -e ${env_var}"
 done
 
+# Default to the host architecture so an arm64 host builds and runs the image
+# natively instead of under amd64 emulation (QEMU), which is the dominant cost
+# of a cold TE build. Set TE_DOCKER_PLATFORM to pin one explicitly, e.g.
+# linux/amd64 to reproduce an amd64-only issue.
+TE_DOCKER_PLATFORM="${TE_DOCKER_PLATFORM:-}"
+DOCKER_PLATFORM_ARG=""
+if [ -n "${TE_DOCKER_PLATFORM}" ] ; then
+    DOCKER_PLATFORM_ARG="--platform ${TE_DOCKER_PLATFORM}"
+fi
+
 # Build docker image
 pushd "${TE_DOCKER_FILE_DIR}"
-docker build --platform linux/amd64 -t ${USER}/${TE_DOCKER_TAG} \
+docker build ${DOCKER_PLATFORM_ARG} -t ${USER}/${TE_DOCKER_TAG} \
        --build-arg user=${USER} \
        --build-arg uid=$(id -u ${USER}) \
        --build-arg gid=$(id -g ${USER}) \
@@ -84,7 +94,7 @@ if [ -n "${SSH_AUTH_SOCK:-}" ] ; then
 fi
 
 # Run docker image
-docker run --platform linux/amd64 --rm -i \
+docker run ${DOCKER_PLATFORM_ARG} --rm -i \
        --network host \
        --user=$(id -u):$(id -g) \
        --hostname=$(hostname)-te \

@@ -1,0 +1,33 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Verification under abuse</description>
+
+    <!-- @page usign-ts-security-verify Verification under abuse
+          @objective Strict Ed25519 verification (RFC 8032), key-ID binding, file format and read errors on the verify path.
+
+          @par Tests:
+          - @ref usign-ts-security-verify-verify_abuse - Verify path abuse
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-security-verify-verify_abuse Verify path abuse
+              @objective Strict Ed25519 verification (RFC 8032), key-ID binding, file format and read errors on the verify path.
+              @par Requirements: REQ-VER-1..5 (docs/traceability.md)
+        -->
+        <run name="verify_abuse">
+            <script name="verify_abuse">
+                <objective>Verify path abuse. @md</objective>
+            </script>
+            <arg name="case_name">
+                <value>s_malleability</value>
+                <value>small_order_key</value>
+                <value>keyid_mismatch_file</value>
+                <value>keyid_mismatch_dir</value>
+                <value>comment_header</value>
+                <value>msg_read_error</value>
+            </arg>
+        </run>
+    </session>
+</package>

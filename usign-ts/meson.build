@@ -20,10 +20,8 @@ test_deps = [
 ]
 
 te_libs = [
-    # tsf-* TAPIs (dependents before their shared deps cybersec/kernel/devtool)
-    'tapi_memmap',
+    # tsf-* TAPIs (dependents before the libraries they build on)
     'tapi_fs',
-    'tapi_cybersec',
     'tapi_kernel',
     'tapi_devtool',
     # TE-internal
@@ -83,6 +81,34 @@ install_data([ 'mainpage.dox', 'package.xml' ],
 # --- test groups ---
 mydir = package_dir
 
+package_dir = join_paths(mydir, 'host-baseline')
+package_tests_c = []
+subdir('host-baseline')
+
+package_dir = join_paths(mydir, 'deployment')
+package_tests_c = []
+subdir('deployment')
+
 package_dir = join_paths(mydir, 'sig-safety')
 package_tests_c = []
 subdir('sig-safety')
+
+package_dir = join_paths(mydir, 'security-verify')
+package_tests_c = []
+subdir('security-verify')
+
+package_dir = join_paths(mydir, 'security-keys')
+package_tests_c = []
+subdir('security-keys')
+
+package_dir = join_paths(mydir, 'security-io')
+package_tests_c = []
+subdir('security-io')
+
+package_dir = join_paths(mydir, 'known-bugs')
+package_tests_c = []
+subdir('known-bugs')
+
+package_dir = join_paths(mydir, 'analyzer')
+package_tests_c = []
+subdir('analyzer')

@@ -1,4 +1,16 @@
-build/
+/build/
+/build-docker/
+/build-host/
+/build-dut/
+/tmp/
+/meson-logs/
+/caps/
 *.log
+log.txt
+log.raw
+tmp_raw_log
+meta_data.json
+ta.*
+builder.log.*
 *.sentinel
 __pycache__/

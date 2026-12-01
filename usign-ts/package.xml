@@ -3,12 +3,19 @@
     <description>usign Security Test Suite</description>
 
     <!-- @page usign-ts usign Security Test Suite
-          @objective AI-designed suite auditing usign, the ed25519 verifier
-          behind opkg package-feed signatures as Qualcomm QSDK ships it. The
-          property under test is the supply-chain signature trust decision.
+          @objective Test suite for usign, the ed25519 verifier behind opkg
+          package-feed signatures as Qualcomm QSDK ships it (pin f1f65026).
+          Requirements, threat model and findings: docs/.
 
           @par Test Groups:
-          - @ref usign-ts-sig-safety - opkg feed-signature verification (genuine accepted; tampered/wrong-key rejected)
+          - @ref usign-ts-host-baseline - Host-posture baseline of the IUT agent
+          - @ref usign-ts-deployment - usign deployed the QSDK/OpenWrt way
+          - @ref usign-ts-sig-safety - opkg feed-signature trust decision
+          - @ref usign-ts-security-verify - Verification under abuse
+          - @ref usign-ts-security-keys - Signing key handling
+          - @ref usign-ts-security-io - Output errors and limits
+          - @ref usign-ts-known-bugs - Known usign bugs
+          - @ref usign-ts-analyzer - Static analyzer findings
     -->
 
     <author mailto="aleksandr.terentev@interpretica.io" />
@@ -16,16 +23,37 @@
     <session track_conf="silent">
         <prologue>
             <script name="prologue">
-                <objective>Prepare test environment. - No special setup at suite level. @md</objective>
+                <objective>Resolve agent roles and build the DUT on the IUT agent. @md</objective>
             </script>
         </prologue>
         <epilogue>
             <script name="epilogue">
-                <objective>Finalize test execution. - No cleanup at suite level. @md</objective>
+                <objective>Finalize test execution. @md</objective>
             </script>
         </epilogue>
         <run>
+            <package name="host-baseline" />
+        </run>
+        <run>
+            <package name="deployment" />
+        </run>
+        <run>
             <package name="sig-safety" />
+        </run>
+        <run>
+            <package name="security-verify" />
+        </run>
+        <run>
+            <package name="security-keys" />
+        </run>
+        <run>
+            <package name="security-io" />
+        </run>
+        <run>
+            <package name="known-bugs" />
+        </run>
+        <run>
+            <package name="analyzer" />
         </run>
     </session>
 </package>

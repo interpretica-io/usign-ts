@@ -1,0 +1,41 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Static analyzer findings</description>
+
+    <!-- @page usign-ts-analyzer Static analyzer findings
+          @objective Every cppcheck/clang analyzer finding group triaged with a run, and parser fuzzing under ASan/UBSan.
+
+          @par Tests:
+          - @ref usign-ts-analyzer-finding - Analyzer finding triage
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-analyzer-finding Analyzer finding triage
+              @objective Every cppcheck/clang analyzer finding group triaged with a run, and parser fuzzing under ASan/UBSan.
+              @par Requirements: AN-1..4, REQ-ROB-1 (docs/traceability.md)
+        -->
+        <run name="finding">
+            <script name="finding">
+                <objective>Analyzer finding triage. @md</objective>
+            </script>
+            <arg name="case_name">
+                <value>alloca_escape</value>
+                <value>shift_negative</value>
+                <value>void_ptr_arith</value>
+                <value>arg_order</value>
+                <value>fuzz</value>
+            </arg>
+        </run>
+        <run>
+            <script name="finding">
+                <req id="FUZZ"/>
+                <objective>Analyzer finding triage: long fuzzing campaign. @md</objective>
+            </script>
+            <arg name="case_name">
+                <value>fuzz_long</value>
+            </arg>
+        </run>
+    </session>
+</package>

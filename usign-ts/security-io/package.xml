@@ -1,0 +1,30 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Output errors and limits</description>
+
+    <!-- @page usign-ts-security-io Output errors and limits
+          @objective Write errors on the signature and key outputs, and an empty message.
+
+          @par Tests:
+          - @ref usign-ts-security-io-io_errors - Output errors and limits
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-security-io-io_errors Output errors and limits
+              @objective Write errors on the signature and key outputs, and an empty message.
+              @par Requirements: REQ-IO-1..2 (docs/traceability.md)
+        -->
+        <run name="io_errors">
+            <script name="io_errors">
+                <objective>Output errors and limits. @md</objective>
+            </script>
+            <arg name="case_name">
+                <value>sign_write_error</value>
+                <value>keygen_write_error</value>
+                <value>sign_empty_msg</value>
+            </arg>
+        </run>
+    </session>
+</package>
