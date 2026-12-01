@@ -1,0 +1,4 @@
+build/
+*.log
+*.sentinel
+__pycache__/

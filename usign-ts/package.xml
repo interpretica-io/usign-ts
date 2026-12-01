@@ -1,0 +1,31 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>usign Security Test Suite</description>
+
+    <!-- @page usign-ts usign Security Test Suite
+          @objective AI-designed suite auditing usign, the ed25519 verifier
+          behind opkg package-feed signatures as Qualcomm QSDK ships it. The
+          property under test is the supply-chain signature trust decision.
+
+          @par Test Groups:
+          - @ref usign-ts-sig-safety - opkg feed-signature verification (genuine accepted; tampered/wrong-key rejected)
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <prologue>
+            <script name="prologue">
+                <objective>Prepare test environment. - No special setup at suite level. @md</objective>
+            </script>
+        </prologue>
+        <epilogue>
+            <script name="epilogue">
+                <objective>Finalize test execution. - No cleanup at suite level. @md</objective>
+            </script>
+        </epilogue>
+        <run>
+            <package name="sig-safety" />
+        </run>
+    </session>
+</package>

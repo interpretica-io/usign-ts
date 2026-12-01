@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<trc_db unknown_exp_status="passed_ok">
+  <test name="usign-ts" type="package">
+    <objective>usign Security Test Suite</objective>
+    <iter result="PASSED">
+      <test name="prologue" type="script"><objective>Test suite prologue</objective>
+        <iter result="PASSED"/></test>
+      <test name="sig-safety" type="package">
+        <objective>opkg feed-signature verification</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script"><objective>Group prologue</objective>
+            <iter result="PASSED"/></test>
+          <test name="sig_audit" type="script">
+            <objective>usign accepts the genuine signature and rejects the bad ones</objective>
+            <iter result="PASSED"/>
+          </test>
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+      <test name="epilogue" type="script"><objective>Test suite epilogue</objective>
+        <iter result="PASSED"/></test>
+    </iter>
+  </test>
+</trc_db>
