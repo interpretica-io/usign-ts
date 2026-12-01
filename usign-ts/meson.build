@@ -21,7 +21,9 @@ test_deps = [
 
 te_libs = [
     # tsf-* TAPIs (dependents before the libraries they build on)
+    'tapi_fuzz',
     'tapi_fs',
+    'tapi_cybersec',
     'tapi_kernel',
     'tapi_devtool',
     # TE-internal

@@ -33,4 +33,4 @@ Agent roles: every threat here is either a file handed to usign or a
 property of the build host / image, so one IUT agent covers them (see
 topology.md). No network attacker position is needed: opkg's download is
 outside usign; the attacker controls the files usign reads, which the
-probes write.
+tests write over RPC.

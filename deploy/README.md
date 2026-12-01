@@ -5,7 +5,7 @@
 same pin as QSDK (`f1f65026`). opkg calls it as
 `opkg-key verify <sigfile> <list>` for every feed list it downloads.
 
-The deployment group (`probes/deploy.sh`) reproduces these OpenWrt/QSDK
+The deployment group (`usign-ts/deployment/deploy.c`) reproduces these OpenWrt/QSDK
 recipes, in this order, from a clean staging root:
 
 | Step | Recipe (OpenWrt v21.02.0) | What it does |

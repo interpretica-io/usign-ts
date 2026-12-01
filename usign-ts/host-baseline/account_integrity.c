@@ -23,7 +23,7 @@
 #include "tapi_kernel_issue.h"
 
 #include "tsapi_evo.h"
-#include "usign_probe.h"
+#include "tsapi_agent.h"
 
 /** Add an issue for every UID 0 account but root. */
 static void
@@ -42,10 +42,8 @@ uid0_check(const tapi_fs_accounts *acc, tapi_kernel_issues *issues)
 int
 main(int argc, char **argv)
 {
-    te_string           ta = TE_STRING_INIT;
+    tsapi_ctx           ctx = TSAPI_CTX_INIT;
     te_string           verdict = TE_STRING_INIT;
-    rcf_rpc_server     *rpcs = NULL;
-    tapi_job_factory_t *factory = NULL;
     tapi_fs_accounts    acc = { .users = TE_VEC_INIT(tapi_fs_account), .gids = TE_VEC_INIT(uint32_t) };
     tapi_fs_accounts    fix = { .users = TE_VEC_INIT(tapi_fs_account), .gids = TE_VEC_INIT(uint32_t) };
     tapi_kernel_issues  ctl;
@@ -59,26 +57,25 @@ main(int argc, char **argv)
                             "UID 0 accounts on the IUT agent.");
 
     TEST_STEP("Resolve the IUT agent");
-    CHECK_RC(usign_ts_agent(USIGN_ROLE_IUT, &ta));
-    CHECK_RC(usign_ts_factory(ta.ptr, "pco_baseline", &rpcs, &factory));
+    CHECK_RC(tsapi_ctx_open(&ctx, "pco_baseline"));
 
     TEST_STEP("Known-bad control: two UID 0 accounts");
     CHECK_RC(tapi_fs_accounts_parse("root:x:0:0::/root:/bin/sh\n"
                                     "toor:x:0:0::/root:/bin/sh\n",
                                     NULL, &fix));
     uid0_check(&fix, &ctl);
-    if (!usign_issues_has(&ctl, "accounts.extra-uid0", "toor"))
+    if (!tsapi_issues_has(&ctl, "accounts.extra-uid0", "toor"))
         TEST_VERDICT("control: duplicate UID 0 not reported");
 
     TEST_STEP("Read and cross-check the accounts of the agent");
-    CHECK_RC(tapi_fs_accounts_read(factory, &acc));
+    CHECK_RC(tapi_fs_accounts_read(ctx.factory, &acc));
     if (!acc.present)
         TEST_SKIP("the agent has no /etc/passwd");
     uid0_check(&acc, &issues);
     tapi_kernel_issues_log(&issues);
 
     TEST_STEP("Verdict");
-    if (usign_issues_verdict(&issues, &verdict))
+    if (tsapi_issues_verdict(&issues, &verdict))
         TEST_VERDICT("%s", verdict.ptr);
 
     TEST_SUCCESS;
@@ -88,11 +85,7 @@ cleanup:
     tapi_fs_accounts_free(&fix);
     tapi_kernel_issues_free(&ctl);
     tapi_kernel_issues_free(&issues);
-    if (factory != NULL)
-        tapi_job_factory_destroy(factory);
-    if (rpcs != NULL)
-        (void)rcf_rpc_server_destroy(rpcs);
-    te_string_free(&ta);
+    tsapi_ctx_close(&ctx);
     te_string_free(&verdict);
     TEST_END;
 }

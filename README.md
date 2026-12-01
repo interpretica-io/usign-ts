@@ -70,58 +70,73 @@ What came back clean:
 
 ## How a test works
 
-Each test is a small C program on the engine. It runs a **probe** script
-on the IUT Test Agent through `tapi_job`. The probe prints `key=value`
-lines, and `usign-ts/lib/usign_probe.c` turns them into verdicts.
+Every test is a C program on the engine. Everything that touches the DUT
+runs on the IUT Test Agent through TE and the tsf modules. No shell
+script and no `sh -c` command line runs anywhere.
 
-For every case, the probe:
+| What | How |
+|---|---|
+| Run usign | `tapi_usign` (`usign-ts/lib/tapi_usign.c`): the command line as an option structure with `tapi_job_opt` binds, run by `tapi_devtool_run` |
+| Files on the agent | `tapi_file` and RPC: `mkdir`, `chmod`, `symlink`, `readlink`, `unlink`, `opendir`/`readdir` |
+| File modes, tree walks, accounts | `tapi_fs` |
+| Build the DUT | `tapi_cc` compiles usign and libubox on the agent; `git` (run through `tapi_devtool_run`) fetches the sources |
+| Deployed binary | `tapi_binscan`: `DT_NEEDED`, rpath, hardening |
+| Sanitizer output | `tapi_sanitizer` |
+| Fuzzing | `tapi_fuzz` (libFuzzer), with `tapi_fuzz_check_progress` and crash collection |
+| Findings | `tapi_cybersec_report` (trace, fuzzing); `tapi_kernel_issues` (host baseline) |
+| Signature bytes, RFC 8032 reference | Computed on the engine with OpenSSL, over files fetched from the agent |
 
-1. **Sets up a known-good control.** For example, it checks that the
-   genuine signature verifies. If the control fails, a later rejection
-   proves nothing, so the case stops there.
-2. **Runs the release usign under strace.** It checks the trace: usign
-   runs no other programs, opens no sockets, does not change privilege,
-   and writes only its own outputs. A deviation fails the test with a
-   `trace.*` verdict.
-3. **Runs the same case with the coverage build.** It checks that the code
-   lines the case targets actually ran. If they did not, the test fails
-   with `trace.target-not-reached`, because it did not test what it
+The cases of a test are C functions (`tsapi_case_def` tables). The driver
+`tsapi_case_main()` (`usign-ts/lib/tsapi_case.c`) runs each case twice:
+
+1. **Release usign under strace.** First the case sets up its files and
+   checks a known-good control: the genuine signature must verify. Then
+   it says pass, fail (with a stable verdict) or skip. Every trace is
+   checked by `tsapi_trace`: usign runs no unexpected programs, opens no
+   sockets, does not switch to another user or group, writes only into
+   the case's directory, and no secret key appears on a command line. A
+   deviation is a `trace.*` verdict.
+2. **Coverage build.** The same case runs again, and gcov must show that
+   the target lines of the case ran. If they did not, the verdict is
+   `trace.target-not-reached`, because the test did not test what it
    claims.
 
-Probe output:
+Example of a failing iteration in the log:
 
 ```
-result=fail
-verdict=non-canonical signature scalar S+L accepted
-detail=S replaced with S+L (different signature bytes); usign accepted it
-trace=clean
-trace_detail=traced runs: 5
-target=reached
-target_detail=edsign.c:147=2 edsign.c:157=2
+FAILED with verdicts:
+non-canonical signature scalar S+L accepted;
+Artifacts:
+S replaced with S+L (different signature bytes); usign accepted it;
+strace clean: 5 traced runs;
+target reached: edsign.c:147=2 edsign.c:157=2
 ```
 
-The `verdict` text is stable, and TRC matches it. The `detail` text is
-specific to the run and goes to the log as an artifact.
+The verdict text is stable, and TRC matches it. Artifacts hold the
+details of the run.
 
-The suite prologue builds the DUT once, with `scripts/build-dut.sh`, into
-`build-dut/`:
+The suite prologue builds the DUT once, with `tsapi_dut_build()`, into
+`build-dut/` on the agent. Outputs that already exist are kept.
 
 | File | Purpose |
 |---|---|
+| `lib/libubox.so` | libubox, as its CMakeLists builds it |
 | `usign.bin` | Release build, as QSDK compiles it. All verdicts come from this build |
 | `usign.pkg` | The same build without rpath. The deployment group installs it |
-| `usign.cov` | `--coverage` build. Only proves the target lines ran |
-| `usign.asan` | ASan + UBSan build, for the analyzer group |
+| `usign.cov`, `cov/` | Coverage build. Only proves that the target lines ran |
+| `usign.asan` | ASan + UBSan build, for the analyzer triage |
+| `fuzz_verify` | libFuzzer harness (`fuzz/fuzz_verify.c`): signature and key decoding, then verify |
 
-Sources are fetched by commit, so a rebuild is reproducible.
+To rebuild, remove `build-dut/`.
 
 ## Running
 
 ### Requirements
 
 - Docker (the recommended path), or a Linux host with the TE build
-  dependencies plus `strace`, `gcov`, `clang`, `cppcheck`,
-  `busybox-static`, `python3`, `cmake`.
+  dependencies plus `git`, `gcc`/`gcov`, `clang` (sanitizer and libFuzzer
+  builds), `strace`, `cppcheck`, `gzip`, `busybox`. When a tool is
+  missing, the cases that need it are skipped and report why.
 - TE cloned next to this repository:
 
 ```bash
@@ -135,7 +150,9 @@ git clone https://github.com/interpretica-io/test-environment ../test-environmen
 ```
 
 The first run builds TE, the external modules and the DUT, which takes
-about 10 minutes. Later runs reuse `build-docker/` and take about 1 minute.
+about 10 minutes. Later runs reuse `build-docker/` and `build-dut/` and
+take about 4.5 minutes. Each case runs twice, traced and with coverage;
+the libFuzzer campaign alone takes about 30 seconds.
 
 Other configurations:
 
@@ -146,7 +163,7 @@ TE_IUT=host ./scripts/run.sh guess --cfg=remote               # IUT agent on ano
 ```
 
 With `--cfg=remote`, the agent uses the same name, so the tests do not
-change. `run.sh` copies the suite to `TE_USIGN_PROBE_DIR` on the host
+change. `run.sh` copies the suite to `TE_USIGN_AGENT_DIR` on the host
 (default `/tmp/usign-ts`).
 
 ### Reading results
@@ -157,11 +174,12 @@ change. `run.sh` copies the suite to `TE_USIGN_PROBE_DIR` on the host
 - The summary at the end of the console output. Only "unexpectedly"
   counts as a problem: an expected failure is a known usign defect.
 
-To run one case by hand, outside TE:
+To run one test or one iteration, use the Tester options of
+`dispatcher.sh`, for example:
 
 ```bash
-bash scripts/build-dut.sh
-bash probes/verify.sh s_malleability
+./scripts/run.sh docker guess --cfg=localhost \
+    --tester-run=usign-ts/security-verify/verify_abuse:case_name=s_malleability
 ```
 
 ## Layout
@@ -170,24 +188,30 @@ bash probes/verify.sh s_malleability
 usign-ts/
 ├── usign-ts/                 # TE test sources
 │   ├── prologue.c            # resolves agent roles, builds the DUT
-│   ├── lib/usign_probe.[ch]  # runs probes, turns output into verdicts
-│   ├── host-baseline/        # tapi_fs audits with known-bad controls
-│   ├── deployment/ sig-safety/ security-verify/ security-keys/
-│   ├── security-io/ known-bugs/ analyzer/
+│   ├── lib/
+│   │   ├── tapi_usign.[ch]   # usign TAPI: option binds, tapi_devtool_run, strace
+│   │   ├── tsapi_agent.[ch]  # agent by role, files over RPC/tapi_file, program runs
+│   │   ├── tsapi_case.[ch]   # case driver: control, two passes, verdicts
+│   │   ├── tsapi_trace.[ch]  # strace expectations -> tapi_cybersec_report
+│   │   ├── tsapi_dut.[ch]    # DUT build with tapi_cc, gcov coverage
+│   │   └── tsapi_sigfile.[ch]# signify files, S+L, RFC 8032 reference (OpenSSL)
+│   ├── host-baseline/        # tapi_fs audits, /proc walk over RPC
+│   ├── deployment/           # OpenWrt recipes reproduced, tapi_binscan
+│   ├── sig-safety/ security-verify/ security-keys/ security-io/
+│   ├── known-bugs/           # SHA-512 padding guard against RFC 8032
+│   ├── analyzer/             # analyzer triage, tapi_sanitizer, tapi_fuzz
 │   └── */package.xml         # iterations and requirement IDs
-├── probes/                   # agent-side scripts, one per group
-│   └── lib.sh                # fixtures, strace checks, coverage checks
+├── fuzz/fuzz_verify.c        # libFuzzer harness, compiled on the agent
 ├── deploy/                   # opkg-key from OpenWrt 21.02 and the recipe notes
 ├── docs/                     # requirements, threat model, findings, decisions
 ├── conf/
 │   ├── trc.xml               # expected results, including the 10 known defects
 │   ├── rcf.conf, env.localhost, run.conf.localhost
 │   ├── rcf.conf.remote, env.remote, run.conf.remote
-│   ├── external.yml          # tsf-devtool, tsf-kernel, tsf-fs
+│   ├── external.yml          # tsf-devtool, tsf-kernel, tsf-cybersec, tsf-fs, tsf-fuzz
 │   └── builder.conf.lock     # the commits of those modules that get built
 └── scripts/
     ├── run.sh                # wrapper around TE dispatcher.sh
-    ├── build-dut.sh          # builds usign and libubox at the pin
     └── docker/build/Dockerfile
 ```
 
@@ -207,15 +231,22 @@ usign-ts/
 
 ## Adding a case
 
-1. Add a `case_<name>` function to the group's probe in `probes/`. It
-   sets up its fixture and a known-good control, runs usign through
-   `traced`, and calls `pass` or `fail "<stable verdict>" "<detail>"`.
-2. Register it in the `case` statement at the end of the probe as
-   `run_case case_<name> <file:line>...`. The lines listed are the ones
-   the coverage build must show as executed.
-3. Add the value to the `case_name` argument in the group's `package.xml`.
-4. Add an `<iter>` for it to `conf/trc.xml`. Use `PASSED`, or `FAILED`
-   with the exact verdict text.
+1. Write `static te_errno case_<name>(tsapi_case *c)` in the test's C
+   file:
+   - set up files with `tsapi_case_fixture()`, `tsapi_write()`,
+     `tsapi_case_sigfile()` and `tsapi_case_put_sigfile()`;
+   - prove the control with `tsapi_case_control()`;
+   - run usign with `tsapi_case_usign()` or `tsapi_case_verify()`;
+   - end with `tsapi_case_pass()`, `tsapi_case_fail(c, "<stable verdict>", ...)`
+     or `tsapi_case_skip()`.
+
+   Return an error only when the case could not run.
+2. Add it to the `cases[]` table with the `file.c:line` lines the
+   coverage build must show as executed.
+3. Add the value to the `case_name` argument in the group's
+   `package.xml`.
+4. Add an `<iter>` to `conf/trc.xml`. Use `PASSED`, or `FAILED` with the
+   exact verdict text.
 5. Add the requirement to `docs/requirements.md` and
    `docs/traceability.md`.
 
@@ -224,7 +255,11 @@ usign-ts/
 - The deployment group installs into a staged root, not into `/` of a
   real device. File modes are checked, ownership is not (see
   `docs/decisions.md` D4).
-- The coverage build is `-O2`, because usign's own CMakeLists forces it.
-  Coverage is used only to tell whether a line ran.
+- The DUT is compiled with `tapi_cc` using the flags from its
+  CMakeLists, not by CMake itself. The coverage build is `-O2`, the same
+  as the release build. Coverage is used only to tell whether a line
+  ran.
+- The fuzzing harness exercises signature and key decoding and verify.
+  It does not cover `main.c`'s file reading, which calls `exit()`.
 - So far only the Docker localhost configuration has been run. The
   remote configuration has not been run yet.

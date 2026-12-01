@@ -26,7 +26,7 @@ feasible on the localhost configuration unless the Assessment says otherwise.
 | REQ-DEP-1 | OW | The image holds usign, signify link, libubox, opkg-key, the key dir and the build key with the recipe modes; nothing in the trust path group/world-writable | installability | key plant | ok | deployment/deploy install, files |
 | REQ-DEP-2 | OW | usign's libraries resolve inside the image; every program opkg-key runs is in the image | installability | broken updates | ok | deploy deps |
 | REQ-DEP-3 | OW | opkg-key verify accepts the gzipped and plain list, rejects a tampered one, and runs only the image's programs | functional/security | code install | ok | deploy smoke |
-| REQ-DEP-4 | D | No usign run executes another program, opens a socket, changes privilege or writes outside its outputs | security | — | ok | strace expectations of every case (lib.sh trace_check) |
+| REQ-DEP-4 | D | No usign run executes another program, opens a socket, changes privilege or writes outside its outputs | security | — | ok | strace expectations of every case (lib/tsapi_trace.c) |
 | REQ-HOST-1 | skill Step 7 | No hash in /etc/passwd, no empty/weak password | security | host takeover | ok | host-baseline/accounts |
 | REQ-HOST-2 | skill Step 7 | Root is the only UID 0 account | security | host takeover | ok | host-baseline/account_integrity |
 | REQ-HOST-3 | skill Step 7, CIS | No unexpected setuid/setgid/world-writable/ownerless files; sensitive paths within their rules | security | host takeover | ok | host-baseline/fs_perm smoke |

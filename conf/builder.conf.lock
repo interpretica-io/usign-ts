@@ -1,6 +1,8 @@
 # External repositories pinned by the Test Environment Builder.
 # Commit this file: it makes the build reproducible.
 # Run dispatcher.sh --update-external to move the records on.
+tsf_cybersec https://github.com/interpretica-io/tsf-cybersec.git main 629b2a167ab4fbbc3fe904a1ac2f84ba430191ef
 tsf_devtool https://github.com/interpretica-io/tsf-devtool.git main 86ff5255c5c8934fd527f1cd5931374bde055e56
 tsf_fs https://github.com/interpretica-io/tsf-fs.git main 7e96e8c401c04423870379dfac76fb31f793cb39
+tsf_fuzz https://github.com/interpretica-io/tsf-fuzz.git main 79bc5732eaa0e5353f145d394f596187155cb502
 tsf_kernel https://github.com/interpretica-io/tsf-kernel.git main df370248e8d69808f4076ccc30f2f2b171d0be3f

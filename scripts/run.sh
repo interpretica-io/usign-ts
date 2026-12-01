@@ -147,7 +147,7 @@ export TE_TS_SRC="${TS_TOPDIR}/usign-ts"
 if [ "${TS_CFG}" = "remote" ] ; then
     test -n "${TE_IUT}" || run_fail "--cfg=remote needs TE_IUT"
     rsync -a --delete --exclude 'build*' --exclude tmp --exclude .git \
-        "${TS_TOPDIR}/" "${TE_IUT_USER:-root}@${TE_IUT}:${TE_USIGN_PROBE_DIR:-/tmp/usign-ts}/" \
+        "${TS_TOPDIR}/" "${TE_IUT_USER:-root}@${TE_IUT}:${TE_USIGN_AGENT_DIR:-/tmp/usign-ts}/" \
         || run_fail "cannot sync the probes to ${TE_IUT}"
 fi
 

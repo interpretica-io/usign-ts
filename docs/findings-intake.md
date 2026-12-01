@@ -12,7 +12,7 @@ provided, open-questions Q3).
 
 ## New findings (this suite)
 
-| ID | Finding | Where | Evidence (probe detail) | TRC |
+| ID | Finding | Where | Evidence (test artifact) | TRC |
 |---|---|---|---|---|
 | F1 | Non-canonical S (S+L) accepted — RFC 8032 §5.1.7 | edsign.c:147 | second signature with different bytes verifies | FAILED |
 | F2 | Small-order public key verifies any message | edsign.c:150 | A=R=identity, S=0 accepted for arbitrary text | FAILED |

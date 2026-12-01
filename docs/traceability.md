@@ -15,7 +15,7 @@
 | REQ-DEP-1 | deployment/deploy (install, files) |
 | REQ-DEP-2 | deployment/deploy (deps) |
 | REQ-DEP-3 | deployment/deploy (smoke) |
-| REQ-DEP-4 | strace expectations of every probe case |
+| REQ-DEP-4 | strace expectations of every case (tsapi_trace) |
 | REQ-HOST-1..4 | host-baseline (accounts, account_integrity, fs_perm, proc_owner) |
 | REQ-ROB-1 | analyzer/finding (fuzz, fuzz_long) |
 | AN-1..4 | analyzer/finding (alloca_escape, shift_negative, void_ptr_arith, arg_order) |
