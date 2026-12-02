@@ -58,16 +58,16 @@ defects, and all 34 tests pass.
 
 | Patch (`patches/usign/`) | Tests that pass with it |
 |---|---|
-| `main: fail verification when the message cannot be read` | `msg_read_error` |
-| `edsign: reject signatures with a non-canonical S` | `s_malleability` |
-| `edsign: reject public keys of small order` | `small_order_key` |
-| `main: compare the key IDs of signature and public key` | `keyid_mismatch_file`, `keyid_mismatch_dir` |
-| `main: require the untrusted comment header` | `comment_header` |
-| `main: create the secret key readable by its owner only` | `seckey_mode`, `seckey_mode_existing` |
-| `main: fail when a key or signature file cannot be written` | `sign_write_error`, `keygen_write_error` |
-| `main: check the secret key checksum before signing` | `seckey_checksum` |
-| `main: reject a comment that spans several lines` | `comment_newline` |
-| `main: allow signing an empty message` | `sign_empty_msg` |
+| `main: fail verify on message read errors` | `msg_read_error` |
+| `edsign: reject non-canonical signatures` | `s_malleability` |
+| `edsign: reject small-order public keys` | `small_order_key` |
+| `main: check signature and key IDs match` | `keyid_mismatch_file`, `keyid_mismatch_dir` |
+| `main: require untrusted comment header` | `comment_header` |
+| `main: create secret key with mode 0600` | `seckey_mode`, `seckey_mode_existing` |
+| `main: report key and signature write errors` | `sign_write_error`, `keygen_write_error` |
+| `main: check secret key checksum on signing` | `seckey_checksum` |
+| `main: reject multi-line comments` | `comment_newline` |
+| `main: allow signing empty messages` | `sign_empty_msg` |
 
 The patches come from the `fix-found-issues` branch:
 `git format-patch master..fix-found-issues`. When the branch changes,

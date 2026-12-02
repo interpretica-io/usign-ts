@@ -1,15 +1,14 @@
-From ae7a560b206ab3e8befd2b95a6e60e9b6c1abb3d Mon Sep 17 00:00:00 2001
+From 93cb87f51f1fb93334f699ba38debc356881389e Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:52:45 +0000
-Subject: [PATCH 02/10] edsign: reject signatures with a non-canonical S
+Subject: [PATCH 02/10] edsign: reject non-canonical signatures
 
-RFC 8032, section 5.1.7, requires the verifier to reject a signature
-whose scalar S is not less than the group order L. usign uses S without
-this check. Because (S + L) * B == S * B, the values S + L, S + 2L and
-so on also verify, so anyone with one valid signature can make other
-valid signatures of the same message without the secret key.
+A signature stays valid when its S value is increased by the group
+order L, so anyone can turn one valid signature into other valid
+signatures of the same message. RFC 8032 requires verifiers to reject
+such signatures.
 
-Compare S with L before the verification.
+Reject signatures whose S is not less than L.
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>

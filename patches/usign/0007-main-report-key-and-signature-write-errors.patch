@@ -1,18 +1,13 @@
-From e7abfdbd9599fc953978df1fe34a48a7f2f3ab6f Mon Sep 17 00:00:00 2001
+From e7d2fc17751cbcd681c4624899ae6bad2f1eb2c4 Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:53:33 +0000
-Subject: [PATCH 07/10] main: fail when a key or signature file cannot be
- written
+Subject: [PATCH 07/10] main: report key and signature write errors
 
-write_file() does not check the result of the stdio calls or of
-fclose(). If a write fails, for example because the disk is full,
-usign -S and usign -G exit with status 0, although the signature or the
-key is missing or incomplete. The OpenWrt build signs the package index
-with usign -S and continues, so it can publish a feed with a signature
-that devices reject.
+When writing a key or a signature fails, for example on a full disk,
+usign -S and usign -G still exit with status 0. The OpenWrt build can
+then publish a package feed with a broken signature.
 
-Flush the stream, check it for errors, check the result of fclose(),
-and exit with status 1 if one of them fails.
+Check for write errors and exit with status 1.
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>

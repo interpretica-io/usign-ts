@@ -1,14 +1,12 @@
-From 57c4bd919f7bf2e32d9996512a7d69208adf467c Mon Sep 17 00:00:00 2001
+From 3e61f89f25400c568cda475ea7ff72ec92c58096 Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:53:55 +0000
-Subject: [PATCH 09/10] main: reject a comment that spans several lines
+Subject: [PATCH 09/10] main: reject multi-line comments
 
-usign writes the -c comment into the "untrusted comment" line of the
-key files without changes. If the comment contains a newline, the text
-after it goes onto the line that must hold the key data. usign -G then
-exits with status 0, but usign cannot read the key files it wrote.
+A comment with a newline (-c) makes usign -G write key files that usign
+cannot read back, but usign -G still exits with status 0.
 
-Reject a comment that contains a line break.
+Reject comments with line breaks.
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>

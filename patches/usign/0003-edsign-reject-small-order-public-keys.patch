@@ -1,17 +1,13 @@
-From b9942de160a125b7db9411fcacda97d54dca2eab Mon Sep 17 00:00:00 2001
+From b6181901d6b3a33fb41a958279e18eb7c370c799 Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:52:46 +0000
-Subject: [PATCH 03/10] edsign: reject public keys of small order
+Subject: [PATCH 03/10] edsign: reject small-order public keys
 
-If 8 * A is the identity point for a public key A (the identity itself
-is one such key), the verification equation holds for R = identity,
-S = 0 and any message. One fixed signature then verifies every message.
-Such a key gets into /etc/opkg/keys only through someone who can already
-write there, but it is hard to notice afterwards. Strict verifiers, for
-example libsodium and the verify_strict() function of ed25519-dalek,
-reject these keys.
+With a public key of small order, for example the identity point, one
+fixed signature verifies every message. Strict Ed25519 verifiers reject
+such keys.
 
-Do not verify with a public key whose product with 8 is the identity.
+Reject them before verifying.
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
