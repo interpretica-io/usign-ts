@@ -1,14 +1,14 @@
-From 4157d293ec89ca6aa170445e827bf4f71d005401 Mon Sep 17 00:00:00 2001
+From 57c4bd919f7bf2e32d9996512a7d69208adf467c Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:53:55 +0000
 Subject: [PATCH 09/10] main: reject a comment that spans several lines
 
-The -c comment is written into the "untrusted comment" line of the key
-files as it is. A comment with a newline pushes the rest of it onto the
-line where the key data belongs: usign -G exits with status 0 but writes
-key files that usign itself cannot read back.
+usign writes the -c comment into the "untrusted comment" line of the
+key files without changes. If the comment contains a newline, the text
+after it goes onto the line that must hold the key data. usign -G then
+exits with status 0, but usign cannot read the key files it wrote.
 
-Refuse comments that contain a line break.
+Reject a comment that contains a line break.
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
@@ -17,7 +17,7 @@ Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
  1 file changed, 4 insertions(+)
 
 diff --git a/main.c b/main.c
-index 58f28d2..1560e77 100644
+index b249506..912644d 100644
 --- a/main.c
 +++ b/main.c
 @@ -444,6 +444,10 @@ int main(int argc, char **argv)

@@ -1,14 +1,14 @@
-From d777409b7db180139fb15711412ad580010695f5 Mon Sep 17 00:00:00 2001
+From 867478cf536a63c77b9ae312f918648841c32d44 Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:52:30 +0000
 Subject: [PATCH 01/10] main: fail verification when the message cannot be read
 
-verify() reads the message with fread() until feof(). A read error
-never sets the end-of-file indicator, so the loop spins forever at full
-CPU: for example when the message file is a directory (EISDIR) or the
-storage returns EIO.
+verify() reads the message with fread() until feof(). A read error does
+not set the end-of-file indicator, so the loop never ends and uses a
+full CPU. This happens when the message file is a directory (EISDIR) or
+when the storage returns EIO.
 
-Check ferror() after every read and fail the verification instead.
+Check ferror() after each read and fail the verification.
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>

@@ -1,15 +1,15 @@
-From da5532a1d93bf20dc272ff52e79900809af65b04 Mon Sep 17 00:00:00 2001
+From d6a3e54d7a8803318a5032e1f21c55c4529540ba Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:53:04 +0000
-Subject: [PATCH 05/10] main: require the untrusted comment line in key and
- signature files
+Subject: [PATCH 05/10] main: require the untrusted comment header
 
-get_file() skips the first line of a key or signature file without
-looking at it. The signify format starts with "untrusted comment: ",
-and signify rejects files that do not; usign accepts any first line, so
-a file that is not a key or signature at all can be taken for one.
+get_file() skips the first line of a key or signature file and does not
+look at it. In the signify format this line starts with
+"untrusted comment: ", and signify rejects files where it does not.
+usign accepts any first line, so a file that is not a key or a signature
+can be read as one.
 
-Check the prefix of the first line.
+Check that the first line starts with "untrusted comment: ".
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>

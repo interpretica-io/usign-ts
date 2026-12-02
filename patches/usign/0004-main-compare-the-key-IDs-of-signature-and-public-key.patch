@@ -1,17 +1,15 @@
-From 88471e4d5be6d9d914e09553280451f2e511f3fc Mon Sep 17 00:00:00 2001
+From e6738671cdd40035a4681da71fbba3cfb8b41c1a Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:53:02 +0000
-Subject: [PATCH 04/10] main: check that the signature and the public key have
- the same key ID
+Subject: [PATCH 04/10] main: compare the key IDs of signature and public key
 
-verify() never compares the key ID (fingerprint) stored in the signature
-with the one stored in the public key. With -p any key file is used as
-given, and with -P the file named after the signature's key ID is used
-whatever key ID it holds. signify refuses this ("verification failed:
-checked against wrong key"), and it is what makes the key ID in the
-signature mean something.
+verify() does not compare the key ID (fingerprint) in the signature with
+the key ID in the public key. With -p, usign uses the given key file as
+it is. With -P, it uses the file named after the key ID of the
+signature, whatever key ID the file holds. signify rejects this case
+with "verification failed: checked against wrong key".
 
-Reject the verification when the key IDs differ.
+Fail the verification when the key IDs are different.
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>

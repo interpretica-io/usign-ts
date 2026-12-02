@@ -1,17 +1,17 @@
-From 402c0e221bb92f52a23bfcc3a87ec11e41c47e57 Mon Sep 17 00:00:00 2001
+From b9942de160a125b7db9411fcacda97d54dca2eab Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:52:46 +0000
 Subject: [PATCH 03/10] edsign: reject public keys of small order
 
-A public key A of small order (8 * A is the identity point, e.g. the
-identity itself) makes the verification equation hold for R = identity,
-S = 0 and any message: one fixed signature verifies everything. A key
-like this only gets into /etc/opkg/keys if someone could already write
-there, but then it is a universal forgery that is hard to spot, and
-strict verifiers (libsodium, ed25519-dalek verify_strict) reject such
-keys.
+If 8 * A is the identity point for a public key A (the identity itself
+is one such key), the verification equation holds for R = identity,
+S = 0 and any message. One fixed signature then verifies every message.
+Such a key gets into /etc/opkg/keys only through someone who can already
+write there, but it is hard to notice afterwards. Strict verifiers, for
+example libsodium and the verify_strict() function of ed25519-dalek,
+reject these keys.
 
-Refuse to verify with a public key whose multiple by 8 is the identity.
+Do not verify with a public key whose product with 8 is the identity.
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>

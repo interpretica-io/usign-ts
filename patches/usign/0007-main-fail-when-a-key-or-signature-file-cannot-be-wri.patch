@@ -1,18 +1,18 @@
-From 0e70a6e184d4e1f689a69d201b0898ad366a4079 Mon Sep 17 00:00:00 2001
+From e7abfdbd9599fc953978df1fe34a48a7f2f3ab6f Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:53:33 +0000
 Subject: [PATCH 07/10] main: fail when a key or signature file cannot be
  written
 
-write_file() ignores the result of every stdio call and of fclose().
-When the disk is full (or any other write error happens), usign -S and
-usign -G exit with status 0 although the signature or the key was not
-written or was cut short. The OpenWrt build signs the package index with
-usign -S and goes on, so it ships a feed whose signature every device
-rejects.
+write_file() does not check the result of the stdio calls or of
+fclose(). If a write fails, for example because the disk is full,
+usign -S and usign -G exit with status 0, although the signature or the
+key is missing or incomplete. The OpenWrt build signs the package index
+with usign -S and continues, so it can publish a feed with a signature
+that devices reject.
 
-Flush, check the stream for errors and check fclose(); exit with status
-1 on any error.
+Flush the stream, check it for errors, check the result of fclose(),
+and exit with status 1 if one of them fails.
 
 Co-authored-by: Midair <assistant@midair.dev>
 Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
@@ -21,7 +21,7 @@ Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/main.c b/main.c
-index 35d3079..e69b2e5 100644
+index bfe1910..80cdcec 100644
 --- a/main.c
 +++ b/main.c
 @@ -184,7 +184,12 @@ static void write_file(const char *name, const uint8_t *fingerprint,
