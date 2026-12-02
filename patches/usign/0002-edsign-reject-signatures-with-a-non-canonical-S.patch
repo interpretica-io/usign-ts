@@ -1,7 +1,7 @@
-From eb697582ffb3833b5d7adecca21b0e2b53019d5f Mon Sep 17 00:00:00 2001
+From 2c1c783ab57acdf4ed417ada74050b6f53b6b7be Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:52:45 +0000
-Subject: [PATCH 3/4] edsign: reject signatures with a non-canonical S
+Subject: [PATCH 02/10] edsign: reject signatures with a non-canonical S
 
 RFC 8032 section 5.1.7 requires the verifier to reject a signature whose
 scalar S is not smaller than the group order L. usign multiplies S as it

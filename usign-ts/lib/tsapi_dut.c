@@ -200,11 +200,17 @@ apply_patches(tsapi_ctx *ctx, const char *repo, const char *patch_dir)
                           "GIT_COMMITTER_NAME=usign-ts",
                           "GIT_COMMITTER_EMAIL=usign-ts@localhost",
                           "GIT_COMMITTER_DATE=2000-01-01T00:00:00Z", NULL };
+    /* The suite tree may be a bind mount (Docker Desktop) whose stat data
+     * changes under git: compare contents, not ctimes and inodes, or am
+     * takes its own writes for local changes ("does not match index"). */
+    static const char *stat_opts[] = { "-c", "core.checkStat=minimal",
+                                       "-c", "core.trustctime=false" };
     te_vec      names = TE_VEC_INIT_AUTOPTR(char *);
     te_vec      argv = TE_VEC_INIT(const char *);
     const char *am = "am";
     const char *q = "-q";
     const char *nul = NULL;
+    size_t      i;
     rpc_dir_p   d;
     rpc_dirent *e;
     char      **n;
@@ -240,6 +246,30 @@ apply_patches(tsapi_ctx *ctx, const char *repo, const char *patch_dir)
     }
     te_vec_sort(&names, cmp_strings);
 
+    {
+        /* a clean start: forget an am left half-done (--quit keeps HEAD,
+         * the fresh checkout), and make the index match HEAD */
+        const char *reset[] = { stat_opts[0], stat_opts[1], stat_opts[2],
+                                stat_opts[3], "reset", "-q", "--hard",
+                                "HEAD", NULL };
+        tsapi_run_res res = TSAPI_RUN_RES_INIT;
+        const char   *argv0[] = { "git", "-C", repo, "am", "--quit", NULL };
+
+        /* needs a committer like am itself; fails when there is no am to
+         * quit, which is fine */
+        (void)tsapi_run(ctx, "git", argv0, env, NULL, BUILD_TIMEOUT_MS,
+                        &res);
+        tsapi_run_res_free(&res);
+        rc = git(ctx, repo, reset, NULL);
+        if (rc != 0)
+        {
+            te_vec_free(&names);
+            return rc;
+        }
+    }
+
+    for (i = 0; i < TE_ARRAY_LEN(stat_opts); i++)
+        TE_VEC_APPEND(&argv, stat_opts[i]);
     TE_VEC_APPEND(&argv, am);
     TE_VEC_APPEND(&argv, q);
     TE_VEC_FOREACH(&names, n)

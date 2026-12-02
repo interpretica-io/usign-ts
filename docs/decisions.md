@@ -57,6 +57,10 @@ the QSDK pin: the pin differs from it in CMakeLists only, and testing
 `master` keeps the suite useful for the fixes. `--cfg=localhost-fixes`
 applies `patches/usign` with `git am` and tags the TRC run
 `usign_fixes`; each defect a patch fixes is expected to pass there and to
-fail (with its verdict) otherwise. Coverage targets are functions
+fail (with its verdict) otherwise. `patches/usign` holds the whole fix series (10 patches, one per
+finding). `git am` runs with content-only stat checks
+(core.checkStat=minimal, core.trustctime=false): on a Docker Desktop bind
+mount git otherwise takes its own writes for local changes. Coverage
+targets are functions
 (`gcov -b` call counts) and analyzer findings are matched by file and
 checker id, because the patches move line numbers.

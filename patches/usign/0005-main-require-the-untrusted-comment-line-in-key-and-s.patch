@@ -1,0 +1,62 @@
+From da5532a1d93bf20dc272ff52e79900809af65b04 Mon Sep 17 00:00:00 2001
+From: Maxim Menshikov <maxim.menshikov@interpretica.io>
+Date: Tue, 1 Dec 2026 23:53:04 +0000
+Subject: [PATCH 05/10] main: require the untrusted comment line in key and
+ signature files
+
+get_file() skips the first line of a key or signature file without
+looking at it. The signify format starts with "untrusted comment: ",
+and signify rejects files that do not; usign accepts any first line, so
+a file that is not a key or signature at all can be taken for one.
+
+Check the prefix of the first line.
+
+Co-authored-by: Midair <assistant@midair.dev>
+Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
+---
+ main.c | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/main.c b/main.c
+index 0d275dc..025b4ff 100644
+--- a/main.c
++++ b/main.c
+@@ -109,10 +109,13 @@ open_file(const char *filename, bool _read)
+ 	return f;
+ }
+ 
++#define COMMENT_HDR "untrusted comment: "
++
+ static void
+ get_file(const char *filename, char *buf, int buflen)
+ {
+ 	FILE *f = open_file(filename, true);
++	bool first = true;
+ 	int len;
+ 
+ 	while (1) {
+@@ -123,6 +126,12 @@ get_file(const char *filename, char *buf, int buflen)
+ 			exit(1);
+ 		}
+ 
++		if (first && strncmp(buf, COMMENT_HDR, strlen(COMMENT_HDR)) != 0) {
++			fprintf(stderr, "Invalid comment in file '%s'\n", filename);
++			exit(1);
++		}
++		first = false;
++
+ 		if (strchr(buf, '\n'))
+ 			break;
+ 	}
+@@ -145,7 +154,7 @@ static void write_file(const char *name, const uint8_t *fingerprint,
+ 	FILE *f;
+ 
+ 	f = open_file(name, false);
+-	fputs("untrusted comment: ", f);
++	fputs(COMMENT_HDR, f);
+ 	if (comment)
+ 		fputs(comment, f);
+ 	else
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,7 +1,8 @@
-From c56afd838c1d298148f753d882fd3ecf9a61e81d Mon Sep 17 00:00:00 2001
+From 0e70a6e184d4e1f689a69d201b0898ad366a4079 Mon Sep 17 00:00:00 2001
 From: Maxim Menshikov <maxim.menshikov@interpretica.io>
 Date: Tue, 1 Dec 2026 23:53:33 +0000
-Subject: [PATCH 2/4] main: fail when a key or signature file cannot be written
+Subject: [PATCH 07/10] main: fail when a key or signature file cannot be
+ written
 
 write_file() ignores the result of every stdio call and of fclose().
 When the disk is full (or any other write error happens), usign -S and
@@ -20,10 +21,10 @@ Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/main.c b/main.c
-index c5f6f7c..61b8a16 100644
+index 35d3079..e69b2e5 100644
 --- a/main.c
 +++ b/main.c
-@@ -175,7 +175,12 @@ static void write_file(const char *name, const uint8_t *fingerprint,
+@@ -184,7 +184,12 @@ static void write_file(const char *name, const uint8_t *fingerprint,
  		fprintf(f, "%s %016"PRIx64, prefix,
  			fingerprint_u64(fingerprint));
  	fprintf(f, "\n%s\n", buf);

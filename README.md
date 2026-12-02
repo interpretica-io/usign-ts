@@ -27,7 +27,7 @@ There are two modes:
 | Configuration | DUT | Expected |
 |---|---|---|
 | `--cfg=localhost` | usign `master` | the 10 open defects fail as known issues |
-| `--cfg=localhost-fixes` | usign `master` plus `patches/usign/*.patch` (`git am`) | the defects those patches fix pass (TRC tag `usign_fixes`); the others still fail |
+| `--cfg=localhost-fixes` | usign `master` plus `patches/usign/*.patch` (`git am`) | everything passes: the TRC tag `usign_fixes` expects every defect a patch fixes to be fixed |
 
 | Group | Tests | What it proves |
 |---|---|---|
@@ -49,15 +49,25 @@ On usign `master` (`c4c72b1`), a full run gives **34 tests: 21 pass,
 real usign defects below. Each is recorded in `conf/trc.xml`, so it
 reports as a known issue, not as a regression.
 
-In the fixes mode, 4 patches fix 4 of the defects, and 6 more tests pass:
-**27 pass, 7 fail as expected, 0 unexpected**.
+In the fixes mode, the 10 patches of `patches/usign/` fix all 10
+defects: **34 tests pass, 0 fail, 0 unexpected**.
 
-| Patch (`patches/usign/`) | Tests that now pass |
+| Patch (`patches/usign/`) | Tests that pass with it |
 |---|---|
+| `main: fail verification when the message cannot be read` | `msg_read_error` |
+| `edsign: reject signatures with a non-canonical S` | `s_malleability` |
+| `edsign: reject public keys of small order` | `small_order_key` |
+| `main: check that the signature and the public key have the same key ID` | `keyid_mismatch_file`, `keyid_mismatch_dir` |
+| `main: require the untrusted comment line in key and signature files` | `comment_header` |
 | `main: create the secret key readable by its owner only` | `seckey_mode`, `seckey_mode_existing` |
 | `main: fail when a key or signature file cannot be written` | `sign_write_error`, `keygen_write_error` |
-| `edsign: reject signatures with a non-canonical S` | `s_malleability` |
 | `main: check the secret key checksum before signing` | `seckey_checksum` |
+| `main: reject a comment that spans several lines` | `comment_newline` |
+| `main: allow signing an empty message` | `sign_empty_msg` |
+
+The patches are the `fix-found-issues` series made with
+`git format-patch master..fix-found-issues`. Refresh them the same way
+when the series changes.
 
 | Finding | Test (`case_name`) | Where |
 |---|---|---|

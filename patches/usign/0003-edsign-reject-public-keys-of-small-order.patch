@@ -1,0 +1,64 @@
+From 402c0e221bb92f52a23bfcc3a87ec11e41c47e57 Mon Sep 17 00:00:00 2001
+From: Maxim Menshikov <maxim.menshikov@interpretica.io>
+Date: Tue, 1 Dec 2026 23:52:46 +0000
+Subject: [PATCH 03/10] edsign: reject public keys of small order
+
+A public key A of small order (8 * A is the identity point, e.g. the
+identity itself) makes the verification equation hold for R = identity,
+S = 0 and any message: one fixed signature verifies everything. A key
+like this only gets into /etc/opkg/keys if someone could already write
+there, but then it is a universal forgery that is hard to spot, and
+strict verifiers (libsodium, ed25519-dalek verify_strict) reject such
+keys.
+
+Refuse to verify with a public key whose multiple by 8 is the identity.
+
+Co-authored-by: Midair <assistant@midair.dev>
+Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
+---
+ edsign.c | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/edsign.c b/edsign.c
+index 2655aa4..6bf2ac5 100644
+--- a/edsign.c
++++ b/edsign.c
+@@ -146,6 +146,25 @@ static bool scalar_is_canonical(const uint8_t *s)
+ 	return false;
+ }
+ 
++/*
++ * Is the public key a point of small order (8 * A is the identity)?
++ * With such a key, R = identity and S = 0 make sB = zA + R hold for
++ * every message.
++ */
++static bool pub_has_small_order(const uint8_t *pub)
++{
++	static const uint8_t eight[FPRIME_SIZE] = { 8 };
++	static const uint8_t identity[F25519_SIZE] = { 1 };
++	struct ed25519_pt p;
++	uint8_t packed[F25519_SIZE];
++
++	upp(&p, pub);
++	ed25519_smult(&p, &p, eight);
++	pp(packed, &p);
++
++	return f25519_eq(packed, identity);
++}
++
+ bool edsign_verify(struct edsign_verify_state *st, const void *sig, const void *pub)
+ {
+ 	struct ed25519_pt p;
+@@ -160,6 +179,9 @@ bool edsign_verify(struct edsign_verify_state *st, const void *sig, const void *
+ 	if (!scalar_is_canonical((const uint8_t *)sig + 32))
+ 		return false;
+ 
++	if (pub_has_small_order(pub))
++		return false;
++
+ 	/* Compute z = H(R, A, M) */
+ 	save_hash(&st->sha, z);
+ 
+-- 
+2.54.0 (Apple Git-157)
+

@@ -47,20 +47,20 @@
               <iter result="PASSED"><arg name="case_name">s_malleability</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
                 <results tags="!usign_fixes"><result value="FAILED"><verdict>non-canonical signature scalar S+L accepted</verdict></result></results>
               </iter>
-              <iter result="FAILED"><arg name="case_name">small_order_key</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>small-order public key verifies any message</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">small_order_key</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>small-order public key verifies any message</verdict></result></results>
               </iter>
-              <iter result="FAILED"><arg name="case_name">keyid_mismatch_file</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>key ID of signature and public key not compared</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">keyid_mismatch_file</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>key ID of signature and public key not compared</verdict></result></results>
               </iter>
-              <iter result="FAILED"><arg name="case_name">keyid_mismatch_dir</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>key file in key directory not checked against its key ID</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">keyid_mismatch_dir</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>key file in key directory not checked against its key ID</verdict></result></results>
               </iter>
-              <iter result="FAILED"><arg name="case_name">comment_header</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>signature file without untrusted comment header accepted</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">comment_header</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>signature file without untrusted comment header accepted</verdict></result></results>
               </iter>
-              <iter result="FAILED"><arg name="case_name">msg_read_error</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>verify hangs when the message cannot be read</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">msg_read_error</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>verify hangs when the message cannot be read</verdict></result></results>
               </iter>
           </test>
         </iter>
@@ -77,8 +77,8 @@
               <iter result="PASSED"><arg name="case_name">seckey_checksum</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
                 <results tags="!usign_fixes"><result value="FAILED"><verdict>corrupted secret key used for signing without error</verdict></result></results>
               </iter>
-              <iter result="FAILED"><arg name="case_name">comment_newline</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>key generation reports success for an unreadable key</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">comment_newline</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>key generation reports success for an unreadable key</verdict></result></results>
               </iter>
           </test>
         </iter>
@@ -92,8 +92,8 @@
               <iter result="PASSED"><arg name="case_name">keygen_write_error</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
                 <results tags="!usign_fixes"><result value="FAILED"><verdict>keygen reports success when the secret key cannot be written</verdict></result></results>
               </iter>
-              <iter result="FAILED"><arg name="case_name">sign_empty_msg</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>empty message cannot be signed</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">sign_empty_msg</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>empty message cannot be signed</verdict></result></results>
               </iter>
           </test>
         </iter>

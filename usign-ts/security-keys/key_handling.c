@@ -231,8 +231,8 @@ static const tsapi_case_def cases[] = {
     { "seckey_mode_existing", case_seckey_mode_existing,
       { "main.c:generate", "main.c:write_file", NULL } },
     { "seckey_checksum", case_seckey_checksum, { "main.c:sign", NULL } },
-    { "comment_newline", case_comment_newline,
-      { "main.c:write_file", NULL } },
+    /* fixed usign refuses the comment while parsing options */
+    { "comment_newline", case_comment_newline, { "main.c:main", NULL } },
     { NULL, NULL, { NULL } }
 };
 
