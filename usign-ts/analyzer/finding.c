@@ -21,6 +21,7 @@
 
 #include "te_config.h"
 
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -278,7 +279,7 @@ out:
 static te_errno
 case_alloca_escape(tsapi_case *c)
 {
-    return triage(c, AN_CLANG, "main.c", 420, 445, "StackAddressEscape",
+    return triage(c, AN_CLANG, "main.c", 0, LONG_MAX, "StackAddressEscape",
                   "clang core.StackAddressEscape main.c:412 (sigfile)",
                   "false positive",
                   "sigfile points into main()'s alloca buffer and is used "
@@ -289,7 +290,7 @@ case_alloca_escape(tsapi_case *c)
 static te_errno
 case_shift_negative(tsapi_case *c)
 {
-    return triage(c, AN_CPPCHECK, "fprime.c", 47, 47, "shiftNegativeLHS",
+    return triage(c, AN_CPPCHECK, "fprime.c", 0, LONG_MAX, "shiftNegativeLHS",
                   "cppcheck shiftNegativeLHS fprime.c:47", "not triggered",
                   "i is -1 only for an all-zero modulus; prime_msb() gets "
                   "the constant group order only (fprime.c:79,128)");
@@ -298,7 +299,7 @@ case_shift_negative(tsapi_case *c)
 static te_errno
 case_void_ptr_arith(tsapi_case *c)
 {
-    return triage(c, AN_CPPCHECK, "sha512.c", 200, 215,
+    return triage(c, AN_CPPCHECK, "sha512.c", 0, LONG_MAX,
                   "arithOperationsOnVoidPointer",
                   "cppcheck arithOperationsOnVoidPointer edsign.c:147 "
                   "sha512.c:201,213", "false positive",
@@ -309,7 +310,7 @@ case_void_ptr_arith(tsapi_case *c)
 static te_errno
 case_arg_order(tsapi_case *c)
 {
-    return triage(c, AN_CPPCHECK, "fprime.c", 70, 80, "funcArgOrderDifferent",
+    return triage(c, AN_CPPCHECK, "fprime.c", 0, LONG_MAX, "funcArgOrderDifferent",
                   "cppcheck funcArgOrderDifferent fprime.c:75",
                   "false positive",
                   "names differ between prototype and definition; "
@@ -426,11 +427,11 @@ case_fuzz_long(tsapi_case *c)
 }
 
 static const tsapi_case_def cases[] = {
-    { "alloca_escape", case_alloca_escape, { "main.c:412", NULL } },
-    { "shift_negative", case_shift_negative, { "fprime.c:47", NULL } },
+    { "alloca_escape", case_alloca_escape, { "main.c:main", NULL } },
+    { "shift_negative", case_shift_negative, { "fprime.c:prime_msb", NULL } },
     { "void_ptr_arith", case_void_ptr_arith,
-      { "edsign.c:147", "sha512.c:201", NULL } },
-    { "arg_order", case_arg_order, { "fprime.c:79", NULL } },
+      { "edsign.c:edsign_verify", "sha512.c:sha512_add", NULL } },
+    { "arg_order", case_arg_order, { "fprime.c:fprime_from_bytes", NULL } },
     { "fuzz", case_fuzz, { NULL } },
     { "fuzz_long", case_fuzz_long, { NULL } },
     { NULL, NULL, { NULL } }

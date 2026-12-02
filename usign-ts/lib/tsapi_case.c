@@ -358,7 +358,9 @@ tsapi_case_main(const tsapi_case_def *defs, const char *name,
     rc = tsapi_ctx_open(&ctx, "pco_case");
     if (rc != 0)
         goto out;
-    tsapi_dut_paths(&ctx, &dut);
+    rc = tsapi_dut_paths(&ctx, &dut);
+    if (rc != 0)
+        goto out;
 
     /* 1. Shipped build, traced: the verdict. */
     case_init(&c, &ctx, &dut, dut.bin.ptr, tsapi_strace(&ctx));

@@ -135,7 +135,7 @@ out:
 }
 
 static const tsapi_case_def cases[] = {
-    { "sha512_padding", case_sha512_padding, { "sha512.c:236", NULL } },
+    { "sha512_padding", case_sha512_padding, { "sha512.c:sha512_final", NULL } },
     { NULL, NULL, { NULL } }
 };
 

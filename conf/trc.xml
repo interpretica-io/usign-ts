@@ -44,8 +44,8 @@
       <test name="security-verify" type="package"><objective>Verification under abuse</objective><notes/>
         <iter result="PASSED"><notes/>
           <test name="verify_abuse" type="script"><objective>Verify path abuse</objective><notes/>
-              <iter result="FAILED"><arg name="case_name">s_malleability</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>non-canonical signature scalar S+L accepted</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">s_malleability</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>non-canonical signature scalar S+L accepted</verdict></result></results>
               </iter>
               <iter result="FAILED"><arg name="case_name">small_order_key</arg><notes>open usign bug, docs/findings-intake.md</notes>
                 <results><result value="FAILED"><verdict>small-order public key verifies any message</verdict></result></results>
@@ -68,11 +68,14 @@
       <test name="security-keys" type="package"><objective>Signing key handling</objective><notes/>
         <iter result="PASSED"><notes/>
           <test name="key_handling" type="script"><objective>Signing key handling</objective><notes/>
-              <iter result="FAILED"><arg name="case_name">seckey_mode</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>secret key file readable by group or others</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">seckey_mode</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>secret key file readable by group or others</verdict></result></results>
               </iter>
-              <iter result="FAILED"><arg name="case_name">seckey_checksum</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>corrupted secret key used for signing without error</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">seckey_mode_existing</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>regenerated secret key keeps a mode readable by group or others</verdict></result></results>
+              </iter>
+              <iter result="PASSED"><arg name="case_name">seckey_checksum</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>corrupted secret key used for signing without error</verdict></result></results>
               </iter>
               <iter result="FAILED"><arg name="case_name">comment_newline</arg><notes>open usign bug, docs/findings-intake.md</notes>
                 <results><result value="FAILED"><verdict>key generation reports success for an unreadable key</verdict></result></results>
@@ -83,11 +86,11 @@
       <test name="security-io" type="package"><objective>Output errors and limits</objective><notes/>
         <iter result="PASSED"><notes/>
           <test name="io_errors" type="script"><objective>Output errors and limits</objective><notes/>
-              <iter result="FAILED"><arg name="case_name">sign_write_error</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>sign reports success when the signature cannot be written</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">sign_write_error</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>sign reports success when the signature cannot be written</verdict></result></results>
               </iter>
-              <iter result="FAILED"><arg name="case_name">keygen_write_error</arg><notes>open usign bug, docs/findings-intake.md</notes>
-                <results><result value="FAILED"><verdict>keygen reports success when the secret key cannot be written</verdict></result></results>
+              <iter result="PASSED"><arg name="case_name">keygen_write_error</arg><notes>open usign bug, fixed by patches/usign (cfg localhost-fixes)</notes>
+                <results tags="!usign_fixes"><result value="FAILED"><verdict>keygen reports success when the secret key cannot be written</verdict></result></results>
               </iter>
               <iter result="FAILED"><arg name="case_name">sign_empty_msg</arg><notes>open usign bug, docs/findings-intake.md</notes>
                 <results><result value="FAILED"><verdict>empty message cannot be signed</verdict></result></results>

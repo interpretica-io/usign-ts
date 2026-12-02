@@ -18,6 +18,7 @@
 #include "te_vector.h"
 #include "logger_api.h"
 #include "tapi_rpc_unistd.h"
+#include "tapi_rpc_dirent.h"
 #include "tapi_cc.h"
 
 #include "tsapi_dut.h"
@@ -39,21 +40,55 @@ static const char *libubox_sources[] = {
 
 #define BUILD_TIMEOUT_MS 600000
 
-void
+/** Patches to apply (directory on the agent), or NULL for plain usign. */
+static const char *
+patches_rel(void)
+{
+    const char *p = getenv("TE_USIGN_PATCHES");
+
+    return (p != NULL && *p != '\0') ? p : NULL;
+}
+
+te_errno
 tsapi_dut_paths(tsapi_ctx *ctx, tsapi_dut *dut)
 {
     const char *d = ctx->dut.ptr;
+    const char *patches = patches_rel();
+    te_string   head = TE_STRING_INIT;
+    te_string   p = TE_STRING_INIT;
+    te_errno    rc = 0;
+
+    dut->mode = patches != NULL ? "fixes" : "upstream";
+    te_string_reset(&dut->patches);
+    if (patches != NULL)
+        te_string_append(&dut->patches, "%s/%s", ctx->top.ptr, patches);
 
     tsapi_path(&dut->src, "%s/src", d);
-    tsapi_path(&dut->usign_src, "%s/src/usign", d);
+    tsapi_path(&dut->usign_src, "%s/src-%s/usign", d, dut->mode);
     tsapi_path(&dut->lib, "%s/lib", d);
     tsapi_path(&dut->libubox, "%s/lib/libubox.so", d);
-    tsapi_path(&dut->bin, "%s/usign.bin", d);
-    tsapi_path(&dut->pkg, "%s/usign.pkg", d);
-    tsapi_path(&dut->cov, "%s/usign.cov", d);
-    tsapi_path(&dut->cov_dir, "%s/cov", d);
-    tsapi_path(&dut->asan, "%s/usign.asan", d);
-    tsapi_path(&dut->fuzz, "%s/fuzz_verify", d);
+
+    /* Builds live in a directory named after the revision they are of, so
+     * a new upstream commit is built and an old one is reused. */
+    te_string_reset(&dut->rev);
+    if (tsapi_exists(ctx, tsapi_path(&p, "%s/.git/HEAD", dut->usign_src.ptr)))
+        rc = tsapi_read(ctx, p.ptr, &head);
+    if (rc == 0)
+        te_string_append(&dut->rev, "%.40s", te_string_value(&head));
+    if (dut->rev.len == 0)
+        te_string_append(&dut->rev, "none");
+
+    tsapi_path(&dut->out, "%s/%s", d, dut->rev.ptr);
+    tsapi_path(&dut->bin, "%s/usign.bin", dut->out.ptr);
+    tsapi_path(&dut->pkg, "%s/usign.pkg", dut->out.ptr);
+    tsapi_path(&dut->cov, "%s/usign.cov", dut->out.ptr);
+    tsapi_path(&dut->cov_dir, "%s/cov", dut->out.ptr);
+    tsapi_path(&dut->asan, "%s/usign.asan", dut->out.ptr);
+    tsapi_path(&dut->fuzz, "%s/fuzz_verify", dut->out.ptr);
+
+    te_string_free(&head);
+    te_string_free(&p);
+    return rc;
 }
 
 void
@@ -63,6 +98,9 @@ tsapi_dut_free(tsapi_dut *dut)
     te_string_free(&dut->usign_src);
     te_string_free(&dut->lib);
     te_string_free(&dut->libubox);
+    te_string_free(&dut->rev);
+    te_string_free(&dut->patches);
+    te_string_free(&dut->out);
     te_string_free(&dut->bin);
     te_string_free(&dut->pkg);
     te_string_free(&dut->cov);
@@ -73,7 +111,7 @@ tsapi_dut_free(tsapi_dut *dut)
 
 /** Run git with arguments in @p dir; fail on a non-zero exit. */
 static te_errno
-git(tsapi_ctx *ctx, const char *dir, const char **args)
+git(tsapi_ctx *ctx, const char *dir, const char **args, const char **env)
 {
     tsapi_run_res res = TSAPI_RUN_RES_INIT;
     te_vec        argv = TE_VEC_INIT(const char *);
@@ -89,7 +127,7 @@ git(tsapi_ctx *ctx, const char *dir, const char **args)
         TE_VEC_APPEND(&argv, *args);
     TE_VEC_APPEND(&argv, nul);
 
-    rc = tsapi_run(ctx, "git", (const char **)argv.data.ptr, NULL, NULL,
+    rc = tsapi_run(ctx, "git", (const char **)argv.data.ptr, env, NULL,
                    BUILD_TIMEOUT_MS, &res);
     if (rc == 0 && !(res.exited && res.status == 0))
     {
@@ -101,17 +139,21 @@ git(tsapi_ctx *ctx, const char *dir, const char **args)
     return rc;
 }
 
-/** Make @p dir a checkout of @p url at @p sha. */
+/**
+ * Make @p dir a clean checkout of @p url at @p ref (a commit or a
+ * branch). A commit already checked out is not fetched again.
+ */
 static te_errno
-fetch(tsapi_ctx *ctx, const char *dir, const char *url, const char *sha)
+fetch(tsapi_ctx *ctx, const char *dir, const char *url, const char *ref)
 {
     te_string head = TE_STRING_INIT;
     te_string p = TE_STRING_INIT;
     te_errno  rc = 0;
 
-    if (tsapi_exists(ctx, tsapi_path(&p, "%s/.git/HEAD", dir)) &&
+    if (strlen(ref) == 40 &&
+        tsapi_exists(ctx, tsapi_path(&p, "%s/.git/HEAD", dir)) &&
         tsapi_read(ctx, p.ptr, &head) == 0 &&
-        strncmp(te_string_value(&head), sha, strlen(sha)) == 0)
+        strncmp(te_string_value(&head), ref, 40) == 0)
         goto out;
 
     if (!tsapi_exists(ctx, tsapi_path(&p, "%s/.git", dir)))
@@ -121,23 +163,95 @@ fetch(tsapi_ctx *ctx, const char *dir, const char *url, const char *sha)
 
         rc = tsapi_mkdir(ctx, dir, 0755);
         if (rc == 0)
-            rc = git(ctx, dir, init);
+            rc = git(ctx, dir, init, NULL);
         if (rc == 0)
-            rc = git(ctx, dir, remote);
+            rc = git(ctx, dir, remote, NULL);
         if (rc != 0)
             goto out;
     }
     {
-        const char *f[] = { "fetch", "-q", "--depth", "1", "origin", sha, NULL };
-        const char *co[] = { "checkout", "-q", "FETCH_HEAD", NULL };
+        const char *f[] = { "fetch", "-q", "--depth", "1", "origin", ref, NULL };
+        /* -f: drop whatever an earlier run left (applied patches) */
+        const char *co[] = { "checkout", "-q", "-f", "FETCH_HEAD", NULL };
 
-        rc = git(ctx, dir, f);
+        rc = git(ctx, dir, f, NULL);
         if (rc == 0)
-            rc = git(ctx, dir, co);
+            rc = git(ctx, dir, co, NULL);
     }
 out:
     te_string_free(&head);
     te_string_free(&p);
+    return rc;
+}
+
+static int
+cmp_strings(const void *a, const void *b)
+{
+    return strcmp(*(char * const *)a, *(char * const *)b);
+}
+
+/** Apply every *.patch of @p patch_dir, in name order, with git am. */
+static te_errno
+apply_patches(tsapi_ctx *ctx, const char *repo, const char *patch_dir)
+{
+    /* A fixed committer makes the patched revision, and so its build
+     * directory, the same on every run. */
+    const char *env[] = { "PATH=/usr/bin:/bin", "HOME=/tmp",
+                          "GIT_COMMITTER_NAME=usign-ts",
+                          "GIT_COMMITTER_EMAIL=usign-ts@localhost",
+                          "GIT_COMMITTER_DATE=2000-01-01T00:00:00Z", NULL };
+    te_vec      names = TE_VEC_INIT_AUTOPTR(char *);
+    te_vec      argv = TE_VEC_INIT(const char *);
+    const char *am = "am";
+    const char *q = "-q";
+    const char *nul = NULL;
+    rpc_dir_p   d;
+    rpc_dirent *e;
+    char      **n;
+    te_errno    rc;
+
+    RPC_AWAIT_ERROR(ctx->rpcs);
+    d = rpc_opendir(ctx->rpcs, patch_dir);
+    if (d == RPC_NULL)
+    {
+        ERROR("No patch directory %s on %s", patch_dir, ctx->ta.ptr);
+        return TE_RC(TE_TAPI, TE_ENOENT);
+    }
+    while ((e = rpc_readdir(ctx->rpcs, d)) != NULL)
+    {
+        size_t len = strlen(e->d_name);
+
+        if (len > 6 && strcmp(e->d_name + len - 6, ".patch") == 0)
+        {
+            te_string path = TE_STRING_INIT;
+
+            te_string_append(&path, "%s/%s", patch_dir, e->d_name);
+            TE_VEC_APPEND_RVALUE(&names, char *, path.ptr);
+        }
+        free(e->d_name);
+        free(e);
+    }
+    rpc_closedir(ctx->rpcs, d);
+    if (te_vec_size(&names) == 0)
+    {
+        ERROR("No *.patch in %s", patch_dir);
+        te_vec_free(&names);
+        return TE_RC(TE_TAPI, TE_ENOENT);
+    }
+    te_vec_sort(&names, cmp_strings);
+
+    TE_VEC_APPEND(&argv, am);
+    TE_VEC_APPEND(&argv, q);
+    TE_VEC_FOREACH(&names, n)
+    {
+        RING("Applying %s", *n);
+        TE_VEC_APPEND(&argv, *n);
+    }
+    TE_VEC_APPEND(&argv, nul);
+    rc = git(ctx, repo, (const char **)argv.data.ptr, env);
+
+    te_vec_free(&argv);
+    te_vec_free(&names);
     return rc;
 }
 
@@ -201,19 +315,29 @@ tsapi_dut_build(tsapi_ctx *ctx, tsapi_dut *dut)
     te_errno     rc;
     size_t       i;
 
-    tsapi_dut_paths(ctx, dut);
+    rc = tsapi_dut_paths(ctx, dut);
     tsapi_path(&ubox_dir, "%s/libubox", dut->src.ptr);
     tsapi_path(&rpath, "-Wl,-rpath,%s", dut->lib.ptr);
 
-    rc = tsapi_mkdir(ctx, ctx->dut.ptr, 0755);
+    if (rc == 0)
+        rc = tsapi_mkdir(ctx, ctx->dut.ptr, 0755);
     if (rc == 0)
         rc = fetch(ctx, dut->usign_src.ptr, OPENWRT_GIT "/usign.git",
-                   TSAPI_USIGN_SHA);
+                   TSAPI_USIGN_REF);
+    if (rc == 0 && dut->patches.len > 0)
+        rc = apply_patches(ctx, dut->usign_src.ptr, dut->patches.ptr);
     if (rc == 0)
         rc = fetch(ctx, ubox_dir.ptr, OPENWRT_GIT "/libubox.git",
                    TSAPI_LIBUBOX_SHA);
+    /* the revision is known now: the output directory follows it */
+    if (rc == 0)
+        rc = tsapi_dut_paths(ctx, dut);
+    if (rc == 0)
+        rc = tsapi_mkdir(ctx, dut->out.ptr, 0755);
     if (rc != 0)
         goto out;
+    RING("DUT: usign %s (%s), output %s", dut->rev.ptr, dut->mode,
+         dut->out.ptr);
 
     abs_sources(ubox_dir.ptr, libubox_sources, TE_ARRAY_LEN(libubox_sources),
                 &ubox);
@@ -433,43 +557,25 @@ tsapi_cov_reset(tsapi_ctx *ctx, const tsapi_dut *dut)
     te_string_free(&p);
 }
 
-/** Execution count of @p line in gcov -t output, 0 if not executed. */
+/** Call count of @p func in gcov -t -b output, 0 if never called. */
 static long
-gcov_count(const char *text, long line)
+gcov_calls(const char *text, const char *func)
 {
-    const char *p = text;
+    te_string   needle = TE_STRING_INIT;
+    const char *p;
+    long        n = 0;
 
-    while (p != NULL && *p != '\0')
-    {
-        char  *end;
-        long   count = 0;
-        long   n;
-        const char *c = p;
-
-        while (*c == ' ')
-            c++;
-        if (*c == '-' || *c == '#' || *c == '=')
-            count = 0;
-        else
-            count = strtol(c, NULL, 10);
-
-        c = strchr(p, ':');
-        if (c != NULL)
-        {
-            n = strtol(c + 1, &end, 10);
-            if (end != c + 1 && n == line)
-                return count;
-        }
-        p = strchr(p, '\n');
-        if (p != NULL)
-            p++;
-    }
-    return 0;
+    te_string_append(&needle, "function %s called ", func);
+    p = strstr(text, needle.ptr);
+    if (p != NULL)
+        n = strtol(p + needle.len, NULL, 10);
+    te_string_free(&needle);
+    return n;
 }
 
 te_errno
-tsapi_cov_check(tsapi_ctx *ctx, const tsapi_dut *dut, const char * const *targets,
-                bool *reached, te_string *detail)
+tsapi_cov_check(tsapi_ctx *ctx, const tsapi_dut *dut,
+                const char * const *targets, bool *reached, te_string *detail)
 {
     static const char *gcovs[] = { "/usr/bin/gcov", "/usr/local/bin/gcov",
                                    NULL };
@@ -486,17 +592,15 @@ tsapi_cov_check(tsapi_ctx *ctx, const tsapi_dut *dut, const char * const *target
     {
         const char    *colon = strchr(*targets, ':');
         tsapi_run_res  res = TSAPI_RUN_RES_INIT;
-        long           line;
-        long           count;
+        long           calls;
 
         if (colon == NULL)
             continue;
         te_string_reset(&file);
         te_string_append(&file, "%.*s", (int)(colon - *targets), *targets);
-        line = strtol(colon + 1, NULL, 10);
         tsapi_path(&src, "%s/%s", dut->usign_src.ptr, file.ptr);
         {
-            const char *argv[] = { gcov, "-t", "-o", dut->cov_dir.ptr,
+            const char *argv[] = { gcov, "-t", "-b", "-o", dut->cov_dir.ptr,
                                    src.ptr, NULL };
 
             rc = tsapi_run(ctx, "gcov", argv, NULL, dut->cov_dir.ptr,
@@ -507,9 +611,9 @@ tsapi_cov_check(tsapi_ctx *ctx, const tsapi_dut *dut, const char * const *target
             tsapi_run_res_free(&res);
             break;
         }
-        count = gcov_count(te_string_value(&res.out), line);
-        te_string_append(detail, "%s=%ld ", *targets, count);
-        if (count <= 0)
+        calls = gcov_calls(te_string_value(&res.out), colon + 1);
+        te_string_append(detail, "%s()=%ld ", *targets, calls);
+        if (calls <= 0)
             *reached = false;
         tsapi_run_res_free(&res);
     }

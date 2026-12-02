@@ -51,3 +51,12 @@ different host is expected to report its own.
 **D8 F5 severity.** The read-error hang is real but not reachable through
 opkg-key (the list is piped, a read error ends in EOF). Kept as a
 robustness finding, not a security one.
+
+**D9 Upstream master, and a fixes mode.** The DUT is usign `master`, not
+the QSDK pin: the pin differs from it in CMakeLists only, and testing
+`master` keeps the suite useful for the fixes. `--cfg=localhost-fixes`
+applies `patches/usign` with `git am` and tags the TRC run
+`usign_fixes`; each defect a patch fixes is expected to pass there and to
+fail (with its verdict) otherwise. Coverage targets are functions
+(`gcov -b` call counts) and analyzer findings are matched by file and
+checker id, because the patches move line numbers.

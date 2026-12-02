@@ -159,11 +159,12 @@ case_truncated_sig(tsapi_case *c)
 }
 
 static const tsapi_case_def cases[] = {
-    { "valid", case_valid, { "main.c:200", NULL } },
-    { "tampered_msg", case_tampered_msg, { "main.c:200", NULL } },
-    { "wrong_key", case_wrong_key, { "main.c:200", NULL } },
-    { "tampered_sig", case_tampered_sig, { "main.c:200", NULL } },
-    { "truncated_sig", case_truncated_sig, { "main.c:174", NULL } },
+    { "valid", case_valid, { "edsign.c:edsign_verify", NULL } },
+    { "tampered_msg", case_tampered_msg, { "edsign.c:edsign_verify", NULL } },
+    { "wrong_key", case_wrong_key, { "edsign.c:edsign_verify", NULL } },
+    { "tampered_sig", case_tampered_sig, { "edsign.c:edsign_verify", NULL } },
+    { "truncated_sig", case_truncated_sig,
+      { "main.c:get_base64_file", NULL } },
     { NULL, NULL, { NULL } }
 };
 

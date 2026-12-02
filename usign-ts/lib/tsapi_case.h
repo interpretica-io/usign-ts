@@ -82,7 +82,7 @@ typedef struct tsapi_case_def {
     const char *name;
     /** Function. */
     tsapi_case_fn fn;
-    /** "file.c:line" lines the case must execute, NULL terminated. */
+    /** "file.c:function" functions the case must call, NULL terminated. */
     const char *targets[6];
 } tsapi_case_def;
 

@@ -8,7 +8,7 @@
 | REQ-VER-3 | security-verify/verify_abuse (keyid_mismatch_file, keyid_mismatch_dir) |
 | REQ-VER-4 | security-verify/verify_abuse (comment_header) |
 | REQ-VER-5 | security-verify/verify_abuse (msg_read_error) |
-| REQ-KEY-1..3 | security-keys/key_handling (seckey_mode, seckey_checksum, comment_newline) |
+| REQ-KEY-1..3 | security-keys/key_handling (seckey_mode, seckey_mode_existing, seckey_checksum, comment_newline) |
 | REQ-IO-1 | security-io/io_errors (sign_write_error, keygen_write_error) |
 | REQ-IO-2 | security-io/io_errors (sign_empty_msg) |
 | KB-1 | known-bugs/known_bug (sha512_padding) |

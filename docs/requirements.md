@@ -17,7 +17,7 @@ feasible on the localhost configuration unless the Assessment says otherwise.
 | REQ-VER-3 | SIG | The signature's key ID equals the key's key ID (-p and -P) | security | wrong-key acceptance | ok | verify_abuse keyid_mismatch_file, keyid_mismatch_dir |
 | REQ-VER-4 | SIG | Signature/key files without the "untrusted comment:" header are rejected | robustness | low | assumption (Q2) | verify_abuse comment_header |
 | REQ-VER-5 | D | Verification of an unreadable message fails within bounded time | robustness | update hang | ok | verify_abuse msg_read_error |
-| REQ-KEY-1 | SIG, D | A generated secret key is not readable by group or others, whatever the umask | security | key theft on build host | ok | security-keys/key_handling seckey_mode |
+| REQ-KEY-1 | SIG, D | A generated secret key is not readable by group or others, whatever the umask and whether the file existed | security | key theft on build host | ok | security-keys/key_handling seckey_mode, seckey_mode_existing |
 | REQ-KEY-2 | D | A secret key whose checksum does not match is refused by -S | robustness | silent bad signatures | ok | key_handling seckey_checksum |
 | REQ-KEY-3 | D | -G never reports success for key files usign cannot read back | robustness | unusable key | ok | key_handling comment_newline |
 | REQ-IO-1 | D | -S and -G fail (non-zero exit) when their output cannot be written | robustness | unsigned feed shipped as success | ok | security-io/io_errors sign_write_error, keygen_write_error |

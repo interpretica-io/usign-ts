@@ -44,6 +44,9 @@ main(int argc, char **argv)
     TEST_STEP("Build the DUT on the IUT agent");
     if (tsapi_dut_build(&ctx, &dut) != 0)
         TEST_VERDICT("DUT build failed on the IUT agent");
+    TEST_ARTIFACT("DUT: usign %s at %s%s%s", dut.mode, dut.rev.ptr,
+                  dut.patches.len > 0 ? ", patches from " : "",
+                  te_string_value(&dut.patches));
 
     TEST_SUCCESS;
 

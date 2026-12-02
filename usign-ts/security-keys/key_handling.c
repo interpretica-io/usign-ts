@@ -102,6 +102,41 @@ case_seckey_mode(tsapi_case *c)
     return 0;
 }
 
+/* REQ-KEY-1, an existing file: generating a key over a file that is
+ * already there (key-build regenerated, a world-readable leftover) must
+ * also leave it readable by its owner only. */
+static te_errno
+case_seckey_mode_existing(tsapi_case *c)
+{
+    uint32_t mode = 0;
+    int      status;
+    te_errno rc;
+
+    if ((rc = tsapi_write(c->ctx, tsapi_case_path(c, "sk"), "old")) != 0 ||
+        (rc = tsapi_chmod(c->ctx, tsapi_case_path(c, "sk"), 0644)) != 0 ||
+        (rc = tsapi_mode(c->ctx, tsapi_case_path(c, "sk"), &mode)) != 0)
+        return rc;
+    if (TAPI_FS_PERM(mode) != 0644)     /* known-bad control */
+        return TE_RC(TE_TAPI, TE_EFAIL);
+
+    if ((rc = keygen(c, "k", &status)) != 0)
+        return rc;
+    if (status != 0)
+        return TE_RC(TE_TAPI, TE_EFAIL);
+    if ((rc = tsapi_mode(c->ctx, tsapi_case_path(c, "sk"), &mode)) != 0)
+        return rc;
+
+    if ((TAPI_FS_PERM(mode) & 077) == 0)
+        tsapi_case_pass(c, "existing 0644 secret key file now %04o",
+                        TAPI_FS_PERM(mode));
+    else
+        tsapi_case_fail(c, "regenerated secret key keeps a mode readable by "
+                        "group or others",
+                        "usign -G over an existing 0644 file left mode %04o",
+                        TAPI_FS_PERM(mode));
+    return 0;
+}
+
 /* REQ-KEY-2: a corrupted secret key is refused. -G stores
  * SHA-512(seckey)[0..7] as a checksum; -S never checks it. */
 static te_errno
@@ -191,10 +226,13 @@ case_comment_newline(tsapi_case *c)
 }
 
 static const tsapi_case_def cases[] = {
-    { "seckey_mode", case_seckey_mode, { "main.c:105", "main.c:323", NULL } },
-    { "seckey_checksum", case_seckey_checksum,
-      { "main.c:230", "main.c:247", NULL } },
-    { "comment_newline", case_comment_newline, { "main.c:150", NULL } },
+    { "seckey_mode", case_seckey_mode,
+      { "main.c:generate", "main.c:write_file", NULL } },
+    { "seckey_mode_existing", case_seckey_mode_existing,
+      { "main.c:generate", "main.c:write_file", NULL } },
+    { "seckey_checksum", case_seckey_checksum, { "main.c:sign", NULL } },
+    { "comment_newline", case_comment_newline,
+      { "main.c:write_file", NULL } },
     { NULL, NULL, { NULL } }
 };
 

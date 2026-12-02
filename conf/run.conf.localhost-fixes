@@ -1,0 +1,6 @@
+# The localhost configuration against fixed usign: upstream master plus
+# patches/usign. Tests whose defect a patch fixes are expected to pass
+# (TRC tag usign_fixes); the others keep their known failures.
+--opts=run.conf.localhost
+--script=env.fixes
+--trc-tag=usign_fixes

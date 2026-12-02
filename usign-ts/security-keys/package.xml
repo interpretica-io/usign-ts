@@ -22,6 +22,7 @@
             </script>
             <arg name="case_name">
                 <value>seckey_mode</value>
+                <value>seckey_mode_existing</value>
                 <value>seckey_checksum</value>
                 <value>comment_newline</value>
             </arg>

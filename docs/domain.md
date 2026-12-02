@@ -1,9 +1,12 @@
 # Domain
 
 **Product.** usign: the ed25519 signature tool OpenWrt and Qualcomm QSDK
-use to sign and verify opkg package-feed indexes. Pin: `usign` `f1f65026`
-(2020-05-23, also in OpenWrt 21.02), built `-DUSE_LIBUBOX=on` against
-libubox `49056d17`.
+use to sign and verify opkg package-feed indexes. Tested: upstream
+`master` (QSDK and OpenWrt 21.02 ship `f1f65026`, which differs from it in
+CMakeLists only), built `-DUSE_LIBUBOX=on` against libubox `49056d17`;
+optionally with the fixes of `patches/usign` (decisions.md D9). OpenWrt
+25.12 moved package signing to apk; usign stays the trust decision of
+every opkg-based OpenWrt up to 24.10 and of the vendor SDKs built on it.
 
 **Class and environment.** A supply-chain trust component of embedded
 Linux network devices (routers, CPE, access points). It runs on two sides:

@@ -1,0 +1,42 @@
+From c56afd838c1d298148f753d882fd3ecf9a61e81d Mon Sep 17 00:00:00 2001
+From: Maxim Menshikov <maxim.menshikov@interpretica.io>
+Date: Tue, 1 Dec 2026 23:53:33 +0000
+Subject: [PATCH 2/4] main: fail when a key or signature file cannot be written
+
+write_file() ignores the result of every stdio call and of fclose().
+When the disk is full (or any other write error happens), usign -S and
+usign -G exit with status 0 although the signature or the key was not
+written or was cut short. The OpenWrt build signs the package index with
+usign -S and goes on, so it ships a feed whose signature every device
+rejects.
+
+Flush, check the stream for errors and check fclose(); exit with status
+1 on any error.
+
+Co-authored-by: Midair <assistant@midair.dev>
+Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
+---
+ main.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/main.c b/main.c
+index c5f6f7c..61b8a16 100644
+--- a/main.c
++++ b/main.c
+@@ -175,7 +175,12 @@ static void write_file(const char *name, const uint8_t *fingerprint,
+ 		fprintf(f, "%s %016"PRIx64, prefix,
+ 			fingerprint_u64(fingerprint));
+ 	fprintf(f, "\n%s\n", buf);
+-	fclose(f);
++
++	/* stdio reports most write errors only on flush or close */
++	if (fflush(f) != 0 || ferror(f) || (f != stdout && fclose(f) != 0)) {
++		fprintf(stderr, "Cannot write file '%s'\n", name);
++		exit(1);
++	}
+ }
+ 
+ static int verify(const char *msgfile)
+-- 
+2.54.0 (Apple Git-157)
+

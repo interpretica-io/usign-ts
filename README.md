@@ -15,9 +15,19 @@ The suite checks that decision, the files around it, and the host it runs on.
 
 ## What is tested
 
-The DUT is usign exactly as QSDK `win_qsdk.common.1.0.r50` ships it:
-usign `f1f65026` (2020-05-23, the same commit as OpenWrt 21.02), built with
-`-DUSE_LIBUBOX=on` against libubox `49056d17`.
+The DUT is **upstream usign**, the `master` branch of
+`git.openwrt.org/project/usign.git`, fetched on every run. It is built with
+`-DUSE_LIBUBOX=on` against libubox `49056d17`, which stays fixed because
+it is a dependency, not the DUT. The usign that QSDK
+`win_qsdk.common.1.0.r50` and OpenWrt 21.02 ship (`f1f65026`) differs
+from `master` only in CMakeLists.txt.
+
+There are two modes:
+
+| Configuration | DUT | Expected |
+|---|---|---|
+| `--cfg=localhost` | usign `master` | the 10 open defects fail as known issues |
+| `--cfg=localhost-fixes` | usign `master` plus `patches/usign/*.patch` (`git am`) | the defects those patches fix pass (TRC tag `usign_fixes`); the others still fail |
 
 | Group | Tests | What it proves |
 |---|---|---|
@@ -34,12 +44,20 @@ The test-to-requirement mapping is in [`docs/traceability.md`](docs/traceability
 
 ## Results at the pin
 
-A full run gives **33 tests: 21 pass, 12 fail as expected, 0 unexpected**.
+On usign `master` (`c4c72b1`), a full run gives **34 tests: 21 pass,
+13 fail as expected, 0 unexpected**. The 13 expected failures are the 10
+real usign defects below. Each is recorded in `conf/trc.xml`, so it
+reports as a known issue, not as a regression.
 
-The 12 expected failures are 10 real usign defects. Each is recorded in
-`conf/trc.xml`, so it reports as a known issue, not as a regression. All of
-them are also in current upstream usign: after the pin, upstream changed
-only CMakeLists.txt.
+In the fixes mode, 4 patches fix 4 of the defects, and 6 more tests pass:
+**27 pass, 7 fail as expected, 0 unexpected**.
+
+| Patch (`patches/usign/`) | Tests that now pass |
+|---|---|
+| `main: create the secret key readable by its owner only` | `seckey_mode`, `seckey_mode_existing` |
+| `main: fail when a key or signature file cannot be written` | `sign_write_error`, `keygen_write_error` |
+| `edsign: reject signatures with a non-canonical S` | `s_malleability` |
+| `main: check the secret key checksum before signing` | `seckey_checksum` |
 
 | Finding | Test (`case_name`) | Where |
 |---|---|---|
@@ -48,7 +66,7 @@ only CMakeLists.txt.
 | The key ID of the signature is not compared with the key's (`-p`, `-P`) | `verify_abuse` `keyid_mismatch_file`, `keyid_mismatch_dir` | `main.c:172-192` |
 | A file without the `untrusted comment:` line is accepted | `verify_abuse` `comment_header` | `main.c:118-128` |
 | `-V` loops forever when the message cannot be read | `verify_abuse` `msg_read_error` | `main.c:194-197` |
-| The secret key is created with mode 0644 | `key_handling` `seckey_mode` | `main.c:105` |
+| The secret key is created with mode 0644, and an existing key file keeps its mode | `key_handling` `seckey_mode`, `seckey_mode_existing` | `main.c:105` |
 | A damaged secret key is used for signing without an error | `key_handling` `seckey_checksum` | `main.c:224-247` |
 | `-G` reports success for a key it cannot read back (newline in `-c`) | `key_handling` `comment_newline` | `main.c:148-155` |
 | `-S` and `-G` exit 0 when the output cannot be written | `io_errors` `sign_write_error`, `keygen_write_error` | `main.c:142-156` |
@@ -97,9 +115,10 @@ The cases of a test are C functions (`tsapi_case_def` tables). The driver
    the case's directory, and no secret key appears on a command line. A
    deviation is a `trace.*` verdict.
 2. **Coverage build.** The same case runs again, and gcov must show that
-   the target lines of the case ran. If they did not, the verdict is
-   `trace.target-not-reached`, because the test did not test what it
-   claims.
+   the target functions of the case were called (`gcov -b`). If they
+   were not, the verdict is `trace.target-not-reached`, because the test
+   did not test what it claims. The targets are functions, not line
+   numbers, so they hold across upstream revisions and patches.
 
 Example of a failing iteration in the log:
 
@@ -109,14 +128,18 @@ non-canonical signature scalar S+L accepted;
 Artifacts:
 S replaced with S+L (different signature bytes); usign accepted it;
 strace clean: 5 traced runs;
-target reached: edsign.c:147=2 edsign.c:157=2
+target reached: edsign.c:edsign_verify()=2
 ```
 
 The verdict text is stable, and TRC matches it. Artifacts hold the
 details of the run.
 
-The suite prologue builds the DUT once, with `tsapi_dut_build()`, into
-`build-dut/` on the agent. Outputs that already exist are kept.
+The suite prologue builds the DUT once, with `tsapi_dut_build()`. The
+sources go to `build-dut/src-<mode>/`, and the builds go to
+`build-dut/<usign revision>/`. A new upstream commit is therefore built
+from scratch, and a revision that was already built is reused. In the
+fixes mode the patches are applied with a fixed committer, so the patched
+revision, and its build directory, are the same on every run.
 
 | File | Purpose |
 |---|---|
@@ -127,7 +150,7 @@ The suite prologue builds the DUT once, with `tsapi_dut_build()`, into
 | `usign.asan` | ASan + UBSan build, for the analyzer triage |
 | `fuzz_verify` | libFuzzer harness (`fuzz/fuzz_verify.c`): signature and key decoding, then verify |
 
-To rebuild, remove `build-dut/`.
+To rebuild everything, remove `build-dut/`.
 
 ## Running
 
@@ -158,6 +181,7 @@ Other configurations:
 
 ```bash
 ./scripts/run.sh guess --cfg=localhost                        # native Linux, no Docker
+./scripts/run.sh docker guess --cfg=localhost-fixes           # usign master + patches/usign
 TE_IUT=host ./scripts/run.sh guess --cfg=remote               # IUT agent on another host over ssh
 ./scripts/run.sh docker guess --cfg=localhost --tester-req=FUZZ   # adds a 20000-iteration fuzz run
 ```
@@ -202,11 +226,13 @@ usign-ts/
 │   ├── analyzer/             # analyzer triage, tapi_sanitizer, tapi_fuzz
 │   └── */package.xml         # iterations and requirement IDs
 ├── fuzz/fuzz_verify.c        # libFuzzer harness, compiled on the agent
+├── patches/usign/            # fixes, applied in the localhost-fixes mode
 ├── deploy/                   # opkg-key from OpenWrt 21.02 and the recipe notes
 ├── docs/                     # requirements, threat model, findings, decisions
 ├── conf/
 │   ├── trc.xml               # expected results, including the 10 known defects
 │   ├── rcf.conf, env.localhost, run.conf.localhost
+│   ├── env.fixes, run.conf.localhost-fixes   # the fixes mode
 │   ├── rcf.conf.remote, env.remote, run.conf.remote
 │   ├── external.yml          # tsf-devtool, tsf-kernel, tsf-cybersec, tsf-fs, tsf-fuzz
 │   └── builder.conf.lock     # the commits of those modules that get built
@@ -241,12 +267,14 @@ usign-ts/
      or `tsapi_case_skip()`.
 
    Return an error only when the case could not run.
-2. Add it to the `cases[]` table with the `file.c:line` lines the
-   coverage build must show as executed.
+2. Add it to the `cases[]` table with the `file.c:function` functions
+   the coverage build must show as called.
 3. Add the value to the `case_name` argument in the group's
    `package.xml`.
 4. Add an `<iter>` to `conf/trc.xml`. Use `PASSED`, or `FAILED` with the
-   exact verdict text.
+   exact verdict text. For a defect that a patch in `patches/usign`
+   fixes, use `PASSED` plus `<results tags="!usign_fixes">` with the
+   failure.
 5. Add the requirement to `docs/requirements.md` and
    `docs/traceability.md`.
 

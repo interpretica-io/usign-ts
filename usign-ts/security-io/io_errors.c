@@ -130,10 +130,10 @@ case_sign_empty_msg(tsapi_case *c)
 
 static const tsapi_case_def cases[] = {
     { "sign_write_error", case_sign_write_error,
-      { "main.c:154", "main.c:155", NULL } },
+      { "main.c:write_file", NULL } },
     { "keygen_write_error", case_keygen_write_error,
-      { "main.c:154", "main.c:155", NULL } },
-    { "sign_empty_msg", case_sign_empty_msg, { "main.c:237", NULL } },
+      { "main.c:write_file", NULL } },
+    { "sign_empty_msg", case_sign_empty_msg, { "main.c:sign", NULL } },
     { NULL, NULL, { NULL } }
 };
 

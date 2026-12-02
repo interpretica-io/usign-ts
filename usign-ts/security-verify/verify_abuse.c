@@ -283,7 +283,7 @@ case_msg_read_error(tsapi_case *c)
             te_string_append(&c->target, "%s",
                              errors > 0 ? "reached" : "not-reached");
             te_string_append(&c->target_detail,
-                             "main.c:194-197 read loop: %ld read() calls "
+                             "verify() read loop: %ld read() calls "
                              "failed with EISDIR in 1 s", errors);
         }
         (void)tapi_devtool_run_fini(&sum);
@@ -309,15 +309,15 @@ out:
 
 static const tsapi_case_def cases[] = {
     { "s_malleability", case_s_malleability,
-      { "edsign.c:147", "edsign.c:157", NULL } },
+      { "edsign.c:edsign_verify", NULL } },
     { "small_order_key", case_small_order_key,
-      { "edsign.c:150", "edsign.c:157", NULL } },
+      { "edsign.c:edsign_verify", NULL } },
     { "keyid_mismatch_file", case_keyid_mismatch_file,
-      { "main.c:192", NULL } },
+      { "main.c:verify", NULL } },
     { "keyid_mismatch_dir", case_keyid_mismatch_dir,
-      { "main.c:180", "main.c:192", NULL } },
+      { "main.c:verify", NULL } },
     { "comment_header", case_comment_header,
-      { "main.c:126", "main.c:200", NULL } },
+      { "main.c:get_file", NULL } },
     /* killed, so no coverage data: the strace summary is the evidence */
     { "msg_read_error", case_msg_read_error, { NULL } },
     { NULL, NULL, { NULL } }

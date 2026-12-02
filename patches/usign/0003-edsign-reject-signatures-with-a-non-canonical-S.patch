@@ -1,0 +1,60 @@
+From eb697582ffb3833b5d7adecca21b0e2b53019d5f Mon Sep 17 00:00:00 2001
+From: Maxim Menshikov <maxim.menshikov@interpretica.io>
+Date: Tue, 1 Dec 2026 23:52:45 +0000
+Subject: [PATCH 3/4] edsign: reject signatures with a non-canonical S
+
+RFC 8032 section 5.1.7 requires the verifier to reject a signature whose
+scalar S is not smaller than the group order L. usign multiplies S as it
+is, and since (S + L) * B == S * B, S + L (and S + 2L, ...) also verify:
+anyone holding one valid signature can produce other, different
+signatures of the same message without the key.
+
+Compare S with L before verifying.
+
+Co-authored-by: Midair <assistant@midair.dev>
+Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
+---
+ edsign.c | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/edsign.c b/edsign.c
+index 37a52a0..2655aa4 100644
+--- a/edsign.c
++++ b/edsign.c
+@@ -131,6 +131,21 @@ void edsign_verify_init(struct edsign_verify_state *st, const void *sig,
+ 	sha512_add(&st->sha, pub, 32);
+ }
+ 
++/* Is the little-endian scalar s smaller than the group order? */
++static bool scalar_is_canonical(const uint8_t *s)
++{
++	int i;
++
++	for (i = FPRIME_SIZE - 1; i >= 0; i--) {
++		if (s[i] < ed25519_order[i])
++			return true;
++		if (s[i] > ed25519_order[i])
++			return false;
++	}
++
++	return false;
++}
++
+ bool edsign_verify(struct edsign_verify_state *st, const void *sig, const void *pub)
+ {
+ 	struct ed25519_pt p;
+@@ -140,6 +155,11 @@ bool edsign_verify(struct edsign_verify_state *st, const void *sig, const void *
+ 	uint8_t z[FPRIME_SIZE];
+ 	uint8_t ok = 1;
+ 
++	/* RFC 8032 5.1.7: S must be in [0, L). S + L is the same point
++	 * multiple, so accepting it gives a second valid signature. */
++	if (!scalar_is_canonical((const uint8_t *)sig + 32))
++		return false;
++
+ 	/* Compute z = H(R, A, M) */
+ 	save_hash(&st->sha, z);
+ 
+-- 
+2.54.0 (Apple Git-157)
+
