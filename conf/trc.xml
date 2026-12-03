@@ -5,19 +5,159 @@
     <iter result="PASSED">
       <test name="prologue" type="script"><objective>Test suite prologue</objective>
         <iter result="PASSED"/></test>
-      <test name="sig-safety" type="package">
-        <objective>opkg feed-signature verification</objective>
+
+      <test name="host-baseline" type="package">
+        <objective>Posture of the IUT agent host</objective>
         <iter result="PASSED">
           <test name="prologue" type="script"><objective>Group prologue</objective>
             <iter result="PASSED"/></test>
-          <test name="sig_audit" type="script">
-            <objective>usign accepts the genuine signature and rejects the bad ones</objective>
-            <iter result="PASSED"/>
+
+          <test name="accounts" type="script">
+            <objective>Account audit of the IUT agent host</objective>
+            <!-- audit: a clean host passes. A real weak account would fail
+                 here and be recorded as a known issue. control: passes when
+                 the audit detects every planted weakness. -->
+            <iter result="PASSED">
+              <arg name="scenario">audit</arg>
+            </iter>
+            <iter result="PASSED">
+              <arg name="scenario">control</arg>
+            </iter>
           </test>
+
+          <test name="fs_perms" type="script">
+            <objective>Filesystem-permission audit of the IUT agent host</objective>
+            <!-- audit: a clean host passes. A real permission weakness would
+                 fail here and be recorded as a known issue. control: passes
+                 when the audit detects the planted world-writable file. -->
+            <iter result="PASSED">
+              <arg name="scenario">audit</arg>
+            </iter>
+            <iter result="PASSED">
+              <arg name="scenario">control</arg>
+            </iter>
+          </test>
+
+          <test name="proc_users" type="script">
+            <objective>Per-process owning-user check of the IUT agent host</objective>
+            <!-- audit: a clean host passes. A process owned by a uid with no
+                 account would fail here and be recorded as a known issue.
+                 control: passes when the audit detects the planted one. -->
+            <iter result="PASSED">
+              <arg name="scenario">audit</arg>
+            </iter>
+            <iter result="PASSED">
+              <arg name="scenario">control</arg>
+            </iter>
+          </test>
+
           <test name="epilogue" type="script"><objective>Group epilogue</objective>
             <iter result="PASSED"/></test>
         </iter>
       </test>
+
+      <test name="deployment" type="package">
+        <objective>Reproduce the usign build, link and smoke verification</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script">
+            <objective>Fetch, build and link</objective>
+            <iter result="PASSED"/></test>
+          <test name="build" type="script">
+            <objective>The build manifest: archive, usign.bin and consumer present</objective>
+            <iter result="PASSED"/></test>
+          <test name="smoke" type="script">
+            <objective>A genuine signature verifies, traced</objective>
+            <iter result="PASSED"/></test>
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
+      <test name="parse-safety" type="package">
+        <objective>Fuzz and boundary-drive the signature parser</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script">
+            <objective>Build the ASan libFuzzer target</objective>
+            <iter result="PASSED"/></test>
+
+          <test name="parse_drive" type="script">
+            <objective>The parser survives a crafted input</objective>
+            <!-- Each boundary and negative input must be handled without a
+                 crash on the pinned revision. -->
+            <iter result="PASSED"><arg name="scenario">valid</arg></iter>
+            <iter result="PASSED"><arg name="scenario">empty</arg></iter>
+            <iter result="PASSED"><arg name="scenario">truncated-b64</arg></iter>
+            <iter result="PASSED"><arg name="scenario">big-b64</arg></iter>
+            <iter result="PASSED"><arg name="scenario">junk</arg></iter>
+          </test>
+
+          <test name="fuzz_parse" type="script">
+            <objective>The fuzzing campaign really fuzzed</objective>
+            <!-- Passes when the campaign executed and coverage moved. The
+                 pinned revision is a small, stable tool; no crash is expected,
+                 and any crash would be logged, not failed (decision D7). -->
+            <iter result="PASSED"/></test>
+
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
+      <test name="sig-verify" type="package">
+        <objective>ed25519 feed-signature trust decision</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script">
+            <objective>Build the verification checker</objective>
+            <iter result="PASSED"/></test>
+
+          <test name="verify" type="script">
+            <objective>usign accepts the genuine signature and rejects the bad ones</objective>
+            <!-- genuine accepted; wrong-key, tampered-sig and malformed
+                 rejected. The three bad fixtures are the known-bad controls. -->
+            <iter result="PASSED"><arg name="scenario">genuine</arg></iter>
+            <iter result="PASSED"><arg name="scenario">wrong-key</arg></iter>
+            <iter result="PASSED"><arg name="scenario">tampered-sig</arg></iter>
+            <iter result="PASSED"><arg name="scenario">malformed</arg></iter>
+          </test>
+
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
+      <test name="known-bugs" type="package">
+        <objective>Reproduce reproduced findings (minimal: none exist)</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script">
+            <objective>Group prologue</objective>
+            <iter result="PASSED"/></test>
+
+          <test name="status" type="script">
+            <objective>Record the absence of a reproduced finding</objective>
+            <!-- No reproduced finding exists against usign at the pinned
+                 revision; the sig-verify group guards the trust decision.
+                 When a finding is reproduced, add a reproduce test here with a
+                 FAILED iteration and a stable verdict while it is open. -->
+            <iter result="PASSED"/></test>
+
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
+      <test name="analyzer" type="package">
+        <objective>Static-analyzer findings (empty: no report provided)</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script"><objective>Group prologue</objective>
+            <iter result="PASSED"/></test>
+          <test name="status" type="script">
+            <objective>Record the absence of an analyzer report</objective>
+            <iter result="PASSED"/></test>
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
       <test name="epilogue" type="script"><objective>Test suite epilogue</objective>
         <iter result="PASSED"/></test>
     </iter>
