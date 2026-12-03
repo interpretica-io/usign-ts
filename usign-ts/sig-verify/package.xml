@@ -1,0 +1,119 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>opkg feed-signature trust-decision verification of usign</description>
+
+    <!-- @page usign-ts-sig-verify Sig-verify Tests
+          @objective Audit the core security property of usign: the opkg
+                     feed-signature trust decision. A genuine ed25519
+                     signature must be accepted; a wrong-key, tampered-signature
+                     or malformed signature must be rejected. The three bad
+                     fixtures are the known-bad controls.
+
+          @par Test Groups:
+          - @ref usign-ts-sig-verify-verify - the four-fixture battery
+
+          @par Requirements:
+          REQ-VERIFY-1
+
+          @par Notes:
+          - The group acts on the IUT agent, which is localhost (D6).
+          - The prologue builds the checker from usign's verify primitives
+            with tapi_cc (D3). The checker encodes the accept or reject
+            expectation and exits accordingly, so the test reads only the
+            exit code (no key-value output is parsed).
+          - The signature fixtures are committed test vectors: a message, two
+            public keys and the signatures. They carry no secret key and no
+            crashing input.
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-sig-verify-prologue Sig-verify Group Prologue
+              @objective Fetch the source, build the checker.
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Fetch the pinned usign source.
+              -# Compile the checker from the DUT verify primitives.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Build the ed25519 verification checker.
+
+                    - Fetch the pinned usign source.
+                    - Compile the checker from the DUT verify primitives.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page usign-ts-sig-verify-epilogue Sig-verify Group Epilogue
+              @objective Finalize the sig-verify group.
+
+              @par Scenario:
+              -# The checker lives under the build area; nothing to undo.
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the sig-verify group.
+
+                    - The checker lives on the agent.
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page usign-ts-sig-verify-verify ed25519 Signature Verification
+              @objective usign accepts the genuine signature and rejects the
+                         wrong-key, tampered-signature and malformed ones.
+
+              @par Requirements:
+              REQ-VERIFY-1
+
+              @par Test Parameters:
+              | Parameter | Values                                            | Description                 |
+              |===========|===================================================|=============================|
+              | scenario  | genuine / wrong-key / tampered-sig / malformed    | The candidate verification  |
+
+              @par Scenario:
+              -# Parse the scenario parameter.
+              -# Compose the message, key and signature fixture paths under
+                 TS_TOPDIR.
+              -# Run the checker with the expected verdict as one program.
+              -# The checker exits 0 only when usign's verdict matches.
+
+              @par Expected Results:
+              - genuine: accepted. wrong-key, tampered-sig, malformed: rejected.
+        -->
+        <run name="verify">
+            <script name="verify">
+                <objective>
+                    ed25519 verification battery.
+
+                    - genuine: the genuine key and signature, must be accepted.
+                    - wrong-key: an unrelated public key, must be rejected.
+                    - tampered-sig: one byte of the signature flipped, must be
+                      rejected.
+                    - malformed: a signature file that will not decode, must be
+                      rejected.
+                    - The three bad fixtures are the known-bad controls.
+
+                    @md
+                </objective>
+            </script>
+
+            <arg name="scenario">
+                <value>genuine</value>
+                <value>wrong-key</value>
+                <value>tampered-sig</value>
+                <value>malformed</value>
+            </arg>
+        </run>
+    </session>
+</package>
