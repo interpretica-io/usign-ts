@@ -2,7 +2,9 @@
 
 sources = [
     'tsapi_evo.c',
-    'usign_probe.c',
+    'tsapi_agent.c',
+    'tsapi_trace.c',
+    'tsapi_build.c',
 ]
 
 ts_lib = static_library('ts_lib', sources,

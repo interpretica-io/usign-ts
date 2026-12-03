@@ -3,29 +3,106 @@
     <description>usign Security Test Suite</description>
 
     <!-- @page usign-ts usign Security Test Suite
-          @objective AI-designed suite auditing usign, the ed25519 verifier
-          behind opkg package-feed signatures as Qualcomm QSDK ships it. The
-          property under test is the supply-chain signature trust decision.
+          @objective Prove the correctness of usign's ed25519 feed-signature
+                     trust decision and the memory safety of its signature /
+                     public-key parser, as Qualcomm QSDK ships usign (pin
+                     f1f65026, built with USE_LIBUBOX). Built to the
+                     internal-create-ts standard; read docs/ first.
 
           @par Test Groups:
-          - @ref usign-ts-sig-safety - opkg feed-signature verification (genuine accepted; tampered/wrong-key rejected)
+          - @ref usign-ts-host-baseline - posture of the IUT agent host
+          - @ref usign-ts-deployment - build, link and traced smoke verification
+          - @ref usign-ts-parse-safety - fuzzing and boundary signature inputs
+          - @ref usign-ts-sig-verify - ed25519 verification battery
+          - @ref usign-ts-known-bugs - reproduced findings (minimal: none)
+          - @ref usign-ts-analyzer - static-analyzer findings (empty)
     -->
 
     <author mailto="aleksandr.terentev@interpretica.io" />
 
     <session track_conf="silent">
+        <!-- @page usign-ts-prologue Test Suite Prologue
+              @objective Prepare test environment for all test groups.
+
+              @par Scenario:
+              -# No special setup is required at suite level.
+        -->
         <prologue>
             <script name="prologue">
-                <objective>Prepare test environment. - No special setup at suite level. @md</objective>
+                <objective>
+                    Prepare test environment.
+
+                    - No special setup is required at suite level.
+
+                    @md
+                </objective>
             </script>
         </prologue>
+
+        <!-- @page usign-ts-epilogue Test Suite Epilogue
+              @objective Finalize test execution and clean up resources.
+
+              @par Scenario:
+              -# No cleanup actions are required at suite level.
+        -->
         <epilogue>
             <script name="epilogue">
-                <objective>Finalize test execution. - No cleanup at suite level. @md</objective>
+                <objective>
+                    Finalize test execution.
+
+                    - No cleanup actions are required at suite level.
+
+                    @md
+                </objective>
             </script>
         </epilogue>
+
+        <!-- @page usign-ts-host-baseline Host-baseline Tests
+              @objective Audit the security posture of the IUT agent host.
+              @see @ref usign-ts-host-baseline-accounts
+        -->
         <run>
-            <package name="sig-safety" />
+            <package name="host-baseline" />
+        </run>
+
+        <!-- @page usign-ts-deployment Deployment Tests
+              @objective Reproduce the build and link, prove a genuine verify.
+              @see @ref usign-ts-deployment-build
+        -->
+        <run>
+            <package name="deployment" />
+        </run>
+
+        <!-- @page usign-ts-parse-safety Parse-safety Tests
+              @objective Fuzz the signature parser under a sanitizer, plus boundary inputs.
+              @see @ref usign-ts-parse-safety-fuzz_parse
+        -->
+        <run>
+            <package name="parse-safety" />
+        </run>
+
+        <!-- @page usign-ts-sig-verify Sig-verify Tests
+              @objective Audit the ed25519 feed-signature trust decision.
+              @see @ref usign-ts-sig-verify-verify
+        -->
+        <run>
+            <package name="sig-verify" />
+        </run>
+
+        <!-- @page usign-ts-known-bugs Known-bugs Tests
+              @objective Reproduce reproduced findings (minimal: none exist).
+              @see @ref usign-ts-known-bugs-status
+        -->
+        <run>
+            <package name="known-bugs" />
+        </run>
+
+        <!-- @page usign-ts-analyzer Analyzer Tests
+              @objective Triage analyzer findings (empty: no report provided).
+              @see @ref usign-ts-analyzer-status
+        -->
+        <run>
+            <package name="analyzer" />
         </run>
     </session>
 </package>

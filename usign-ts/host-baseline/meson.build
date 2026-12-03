@@ -3,7 +3,9 @@
 tests = [
     'prologue',
     'epilogue',
-    'sig_audit',
+    'accounts',
+    'fs_perms',
+    'proc_users',
 ]
 
 foreach test : tests

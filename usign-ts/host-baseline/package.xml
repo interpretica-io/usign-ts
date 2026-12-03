@@ -1,0 +1,202 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Host-baseline tests</description>
+
+    <!-- @page usign-ts-host-baseline Host-baseline Tests
+          @objective Audit the security posture of the IUT agent host.
+
+          @par Test Groups:
+          - @ref usign-ts-host-baseline-accounts - account audit of the agent host
+          - @ref usign-ts-host-baseline-fs_perms - filesystem-permission audit
+          - @ref usign-ts-host-baseline-proc_users - per-process owning user
+
+          @par Requirements:
+          REQ-BASE-1, REQ-BASE-3, REQ-BASE-4
+
+          @par Notes:
+          - The group acts on the live IUT agent (decision D6, one localhost IUT).
+          - Each check has a control iteration that proves it detects a planted
+            weakness, so a clean audit is a real result and not a vacuous one.
+          - The checks use tsf-fs APIs and report into a tapi_kernel_issues list;
+            no command output is parsed (decision D3).
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-host-baseline-prologue Host-baseline Group Prologue
+              @objective Prepare the host-baseline group.
+
+              @par Scenario:
+              -# The checks act on the live agent host; no setup is required.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Prepare the host-baseline group.
+
+                    - The checks act on the live agent host.
+                    - No setup is required.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page usign-ts-host-baseline-epilogue Host-baseline Group Epilogue
+              @objective Finalize the host-baseline group.
+
+              @par Scenario:
+              -# The checks change nothing; no cleanup is required.
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the host-baseline group.
+
+                    - The checks read the host and change nothing.
+                    - No cleanup is required.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page usign-ts-host-baseline-accounts Account Audit
+              @objective Report weak accounts on the IUT agent host, and prove
+                         the check detects a planted weakness.
+
+              @par Requirements:
+              REQ-BASE-1
+
+              @par Test Parameters:
+              | Parameter | Values          | Description                          |
+              |===========|=================|======================================|
+              | scenario  | audit / control | Live host, or a crafted fixture      |
+
+              @par Scenario:
+              -# Parse the scenario parameter.
+              -# audit: build a factory on the IUT agent, audit its accounts
+                 with tapi_fs_accounts_audit, fail on any finding.
+              -# control: audit a crafted passwd/shadow pair with one of each
+                 weakness through tapi_fs_accounts_audit_parse, fail if any
+                 planted weakness is missed.
+
+              @par Expected Results:
+              - scenario=audit: passes on a clean host; a real weakness fails it.
+              - scenario=control: passes when all four weaknesses are detected.
+        -->
+        <run name="accounts">
+            <script name="accounts">
+                <objective>
+                    Account audit of the IUT agent host.
+
+                    - audit: fails on an empty password, a weak hash, a hash
+                      in passwd, or a non-root UID-0 account on the live host.
+                    - control: proves the check detects each of those in a
+                      crafted fixture that uses no real account material.
+
+                    @md
+                </objective>
+            </script>
+
+            <arg name="scenario">
+                <value>audit</value>
+                <value>control</value>
+            </arg>
+        </run>
+
+        <!-- @page usign-ts-host-baseline-fs_perms Filesystem-permission Audit
+              @objective Report files and directories on the IUT agent host
+                         with permissions they must not have, and prove the
+                         check detects a planted world-writable file.
+
+              @par Requirements:
+              REQ-BASE-3
+
+              @par Test Parameters:
+              | Parameter | Values          | Description                          |
+              |===========|=================|======================================|
+              | scenario  | audit / control | Live host, or a crafted entry        |
+
+              @par Scenario:
+              -# Parse the scenario parameter.
+              -# audit: build a factory on the IUT agent, walk the root
+                 filesystem and check its permissions with
+                 tapi_fs_perm_audit, fail on any finding.
+              -# control: parse one crafted world-writable entry and check it
+                 with tapi_fs_perm_check, fail if fs.world-writable is missed.
+
+              @par Expected Results:
+              - scenario=audit: passes on a clean host; a real weakness fails it.
+              - scenario=control: passes when the world-writable file is detected.
+        -->
+        <run name="fs_perms">
+            <script name="fs_perms">
+                <objective>
+                    Filesystem-permission audit of the IUT agent host.
+
+                    - audit: fails on an unexpected setuid or setgid program,
+                      a world-writable file, a non-sticky world-writable
+                      directory, an ownerless file, a stray device node, or a
+                      too-open sensitive path on the live host.
+                    - control: proves the check detects a world-writable file
+                      in a crafted entry that touches no real file.
+
+                    @md
+                </objective>
+            </script>
+
+            <arg name="scenario">
+                <value>audit</value>
+                <value>control</value>
+            </arg>
+        </run>
+
+        <!-- @page usign-ts-host-baseline-proc_users Per-process Owning User
+              @objective Report a process on the IUT agent host whose owning
+                         user is not an account, and prove the check detects
+                         a planted one.
+
+              @par Requirements:
+              REQ-BASE-4
+
+              @par Test Parameters:
+              | Parameter | Values          | Description                          |
+              |===========|=================|======================================|
+              | scenario  | audit / control | Live host, or crafted status text    |
+
+              @par Scenario:
+              -# Parse the scenario parameter.
+              -# audit: build a factory on the IUT agent, read its accounts,
+                 walk /proc through tapi_rpc, read each /proc/PID/status,
+                 fail on a process owned by a uid with no account.
+              -# control: judge a crafted status whose owner is absent from a
+                 crafted passwd, fail if base.proc-uid is missed.
+
+              @par Expected Results:
+              - scenario=audit: passes on a clean host; an orphaned owner fails it.
+              - scenario=control: passes when the orphaned owner is detected.
+        -->
+        <run name="proc_users">
+            <script name="proc_users">
+                <objective>
+                    Per-process owning-user check of the IUT agent host.
+
+                    - audit: fails on a process whose real owning user id is
+                      not an account of /etc/passwd, read from
+                      /proc/PID/status through tapi_rpc.
+                    - control: proves the check detects such a process in
+                      crafted text that reads no real process.
+
+                    @md
+                </objective>
+            </script>
+
+            <arg name="scenario">
+                <value>audit</value>
+                <value>control</value>
+            </arg>
+        </run>
+    </session>
+</package>
