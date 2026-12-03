@@ -1,0 +1,87 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Known-bugs tests</description>
+
+    <!-- @page usign-ts-known-bugs Known-bugs Tests
+          @objective Reproduce reproduced findings as regression guards.
+
+          @par Test Groups:
+          - @ref usign-ts-known-bugs-status - records the absence of a finding
+
+          @par Notes:
+          - No reproduced memory-safety or behavioural finding exists against
+            usign at the pinned revision. The group is intentionally minimal;
+            the status test records the absence so it is explicit in the
+            report.
+          - The pre-rebuild suite's value was a feed-signature control (accept
+            or reject), which is a conformance property, not a defect. That
+            property is guarded in the sig-verify group.
+          - When a finding against the pinned revision is reproduced, it
+            becomes a reproduce test here with a stable verdict and a
+            conf/trc.xml result="FAILED" entry while it is open (decision D5).
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-known-bugs-prologue Known-bugs Group Prologue
+              @objective Prepare the known-bugs group.
+
+              @par Scenario:
+              -# No reproduced finding to set up for.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Prepare the known-bugs group.
+
+                    - No reproduced finding exists; nothing to set up.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page usign-ts-known-bugs-epilogue Known-bugs Group Epilogue
+              @objective Finalize the known-bugs group.
+
+              @par Scenario:
+              -# Nothing to undo.
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the known-bugs group.
+
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page usign-ts-known-bugs-status Known-bugs Status
+              @objective Record that no reproduced finding exists for the
+                         pinned revision.
+
+              @par Scenario:
+              -# Record the absence of a reproduced finding in the log.
+
+              @par Expected Results:
+              - The test passes and the report shows the absence explicitly.
+        -->
+        <run name="status">
+            <script name="status">
+                <objective>
+                    Record that no reproduced finding exists.
+
+                    - The known-bugs group is intentionally minimal.
+                    - A reproduced finding becomes a reproduce test here with
+                      a stable verdict and a TRC FAILED entry (decision D5).
+
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>

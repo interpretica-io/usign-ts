@@ -1,0 +1,69 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Analyzer tests</description>
+
+    <!-- @page usign-ts-analyzer Analyzer Tests
+          @objective Triage static-analyzer findings into tests.
+
+          @par Test Groups:
+          - @ref usign-ts-analyzer-status - records the absence of a report
+
+          @par Notes:
+          - No analyzer report was provided for the pinned revision
+            (docs/inputs.md, docs/findings-intake.md). The group is
+            intentionally empty; the status test records the absence so it is
+            explicit in the report. Each finding group becomes a test here
+            when a report is supplied.
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Prepare the analyzer group.
+
+                    - No analyzer report was provided; nothing to set up.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the analyzer group.
+
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page usign-ts-analyzer-status Analyzer Status
+              @objective Record that no analyzer report was provided.
+
+              @par Scenario:
+              -# Record the absence of an analyzer report in the log.
+
+              @par Expected Results:
+              - The test passes and the report shows the absence explicitly.
+        -->
+        <run name="status">
+            <script name="status">
+                <objective>
+                    Record that no analyzer report was provided.
+
+                    - The analyzer group is intentionally empty.
+                    - Each finding group becomes a test here when a report is
+                      supplied.
+
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>
