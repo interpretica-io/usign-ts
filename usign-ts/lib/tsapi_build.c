@@ -278,21 +278,24 @@ build_libubox(tapi_job_factory_t *factory)
 }
 
 /* Build the real usign.bin the QSDK way (idempotent). The DUT CMakeLists is
- * edited in place to drop -Werror (a 2020 tree on a modern toolchain) and the
- * bare -lubox (so the libubox static archive is linked by full path instead of
- * a shared lookup). usign uses only the base64 decoder from libubox, so the
- * archive pulls base64.o alone and no json-c symbol is needed at this link. */
+ * edited in place to drop -Werror (a 2020 tree on a modern toolchain) and to
+ * replace the bare -lubox with the libubox static archive by full path. The
+ * archive goes into the LIBS variable that feeds target_link_libraries(usign
+ * ${LIBS}), which cmake places AFTER the objects on the link line. A static
+ * archive only contributes the members referenced by objects that precede it,
+ * so the archive must sit after main.c.o (which references b64_decode /
+ * b64_encode); placing it through CMAKE_EXE_LINKER_FLAGS would put it before
+ * the objects and leave those symbols undefined (the static-archive link-order
+ * case of the static-dependency rule). usign uses only the base64 members of
+ * libubox, so no json-c symbol is needed at this link. */
 static te_errno
 build_usign(tapi_job_factory_t *factory)
 {
     const char *cmakelists = TSAPI_USIGN_SRC "/CMakeLists.txt";
     const char *drop_werror[] = { "sed", "-i", "s/-Werror//g", cmakelists,
                                   NULL };
-    const char *drop_lubox[]  = { "sed", "-i",
-                                  "s/SET(LIBS ubox)/SET(LIBS)/", cmakelists,
-                                  NULL };
     te_string   ubox = TE_STRING_INIT;
-    te_string   ldflags = TE_STRING_INIT;
+    te_string   sed_libs = TE_STRING_INIT;
     bool        present = false;
     te_errno    rc;
 
@@ -309,18 +312,18 @@ build_usign(tapi_job_factory_t *factory)
     rc = run_checked(factory, drop_werror, "sed -Werror out of usign");
     if (rc != 0)
         goto out;
-    rc = run_checked(factory, drop_lubox, "sed -lubox out of usign");
-    if (rc != 0)
-        goto out;
 
-    /* Link the libubox static archive by full path, dependents first. */
-    te_string_append(&ldflags, "-DCMAKE_EXE_LINKER_FLAGS=%s", ubox.ptr);
+    /* Put the full archive path in LIBS (the post-object link slot). The path
+     * holds no '|', so use '|' as the sed delimiter; parens are literal in a
+     * basic regular expression. */
+    te_string_append(&sed_libs, "s|SET(LIBS ubox)|SET(LIBS %s)|", ubox.ptr);
     {
+        const char *set_libs[] = { "sed", "-i", sed_libs.ptr, cmakelists,
+                                   NULL };
         const char *configure[] = {
             "cmake", "-S", TSAPI_USIGN_SRC, "-B", TSAPI_USIGN_SRC "/_b",
             "-DUSE_LIBUBOX=on", "-DCMAKE_BUILD_TYPE=Release",
             "-DCMAKE_PREFIX_PATH=" TSAPI_BUILD_PREFIX,
-            ldflags.ptr,
             "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", NULL
         };
         const char *build[] = {
@@ -330,6 +333,10 @@ build_usign(tapi_job_factory_t *factory)
             "cp", "-f", TSAPI_USIGN_SRC "/_b/usign", TSAPI_USIGN_BIN, NULL
         };
 
+        rc = run_checked(factory, set_libs, "sed libubox archive into usign "
+                         "LIBS");
+        if (rc != 0)
+            goto out;
         rc = run_checked(factory, configure, "cmake configure of usign");
         if (rc != 0)
             goto out;
@@ -341,7 +348,7 @@ build_usign(tapi_job_factory_t *factory)
 
 out:
     te_string_free(&ubox);
-    te_string_free(&ldflags);
+    te_string_free(&sed_libs);
     return rc;
 }
 

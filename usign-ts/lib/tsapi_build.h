@@ -152,9 +152,10 @@ extern te_errno tsapi_build_fetch_deps(tapi_job_factory_t *factory);
  * Build the real usign.bin the QSDK way (idempotent).
  *
  * Fetches usign and its dependencies, builds json-c and libubox static with
- * cmake, removes the bare -lubox and -Werror from the DUT CMakeLists with one
- * in-place edit, and builds usign with -DUSE_LIBUBOX=on linking the libubox
- * static archive by full path. A re-run finds usign.bin and returns at once.
+ * cmake, edits the DUT CMakeLists in place to drop -Werror and to put the
+ * libubox static archive (by full path) into the LIBS variable that
+ * target_link_libraries places after the objects, and builds usign with
+ * -DUSE_LIBUBOX=on. A re-run finds usign.bin and returns at once.
  *
  * @param[in] factory   Job factory on the agent.
  *

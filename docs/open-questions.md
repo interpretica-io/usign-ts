@@ -17,8 +17,16 @@ The suite proceeds on the marked assumptions. It does not wait for an answer.
   carries no `libubox.so.N` runtime dependency (the pattern's static-dependency
   rule). usign uses only `b64_decode` from libubox, so the archive pulls the
   base64 object alone and no json-c symbol is needed at the usign link. The DUT
-  CMakeLists is edited in place (sed, run as a provisioning program) to drop the
-  bare `-lubox` and `-Werror`. Affects REQ-DEP-1.
+  CMakeLists is edited in place (sed, run as a provisioning program) to drop
+  `-Werror` and to replace the bare `-lubox` in the `LIBS` variable with the
+  full archive path. `LIBS` feeds `target_link_libraries(usign ${LIBS})`, which
+  cmake places after the objects on the link line; a static archive only
+  contributes members referenced by objects that precede it, so the archive
+  must sit after `main.c.o` (which references `b64_decode` / `b64_encode`).
+  Passing it through `CMAKE_EXE_LINKER_FLAGS` would put it before the objects
+  and leave those symbols undefined. This is the link-ORDER case of the
+  static-dependency rule (full `.a` path and correct position). Affects
+  REQ-DEP-1.
 - **OQ-3: deployment scope.** The deployment group reproduces the cmake build of
   usign.bin and the static libubox link, and the compile of a minimal consumer.
   It does not exercise the Yocto cross-build or the real device packaging
