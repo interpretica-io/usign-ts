@@ -1,0 +1,135 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Deployment tests</description>
+
+    <!-- @page usign-ts-deployment Deployment Tests
+          @objective Reproduce the usign build and link, and prove a genuine
+                     signature verifies (decision D1).
+
+          @par Test Groups:
+          - @ref usign-ts-deployment-build - the build manifest
+          - @ref usign-ts-deployment-smoke - the traced smoke verification
+
+          @par Requirements:
+          REQ-DEP-1, REQ-VERIFY-1, REQ-OBS-1
+
+          @par Notes:
+          - The group acts on the IUT agent, which is localhost (D6).
+          - The prologue fetches the pinned usign source and its
+            dependencies, builds json-c and libubox static, builds usign.bin
+            with cmake the way the QSDK recipe builds it (USE_LIBUBOX=on),
+            and links the libubox static archive by full path so usign.bin
+            carries no shared-library runtime dependency. It then compiles a
+            minimal consumer from the DUT verify primitives with tapi_cc. A
+            build or link failure fails the group (D1, Step 5).
+          - The smoke verification runs the real usign.bin traced through
+            strace (the one accepted script exception, D4).
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-deployment-prologue Deployment Group Prologue
+              @objective Fetch the pinned source, build usign.bin, link the
+                         consumer.
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Fetch the pinned usign source and its dependencies.
+              -# Build json-c and libubox static, then usign.bin.
+              -# Compile the consumer from the DUT verify primitives.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Reproduce the usign build on the IUT agent.
+
+                    - Fetch the pinned usign source and its dependencies.
+                    - Build json-c and libubox static with cmake.
+                    - Build usign.bin with the libubox archive by full path.
+                    - Compile the consumer from the DUT verify primitives.
+                    - A build or link failure fails the group (D1).
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page usign-ts-deployment-epilogue Deployment Group Epilogue
+              @objective Finalize the deployment group.
+
+              @par Scenario:
+              -# The build area is left in place; nothing to undo.
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the deployment group.
+
+                    - The build area under /tmp is left for re-runs.
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page usign-ts-deployment-build Build Manifest
+              @objective The libubox archive, usign.bin and the consumer exist
+                         and are non-empty.
+
+              @par Requirements:
+              REQ-DEP-1
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Resolve and check the libubox static archive with tapi_fs_stat.
+              -# Check usign.bin and the consumer with tapi_fs_stat.
+
+              @par Expected Results:
+              - All three artifacts exist, are regular files, and are non-empty.
+        -->
+        <run name="build">
+            <script name="build">
+                <objective>
+                    Check the deployment manifest.
+
+                    - The libubox static archive exists and is non-empty.
+                    - usign.bin exists and is non-empty.
+                    - The consumer exists and is non-empty.
+                    - A missing artifact is a deployment failure (D1).
+
+                    @md
+                </objective>
+            </script>
+        </run>
+
+        <!-- @page usign-ts-deployment-smoke Traced Smoke Verification
+              @objective A genuine signature verifies, observed under a trace.
+
+              @par Requirements:
+              REQ-VERIFY-1, REQ-OBS-1
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Compose the fixture paths under TS_TOPDIR.
+              -# Run usign.bin -V -q under strace and parse the trace (D4).
+              -# Check usign.bin exited 0 and the trace was readable.
+
+              @par Expected Results:
+              - usign.bin exits 0 and the trace has at least one line.
+        -->
+        <run name="smoke">
+            <script name="smoke">
+                <objective>
+                    Traced smoke verification of a genuine signature.
+
+                    - usign.bin verifies the genuine fixture and exits 0.
+                    - The run is traced; an unreadable trace is an error (D4).
+
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>
