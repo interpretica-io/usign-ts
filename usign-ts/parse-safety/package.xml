@@ -1,0 +1,150 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Parse-safety tests</description>
+
+    <!-- @page usign-ts-parse-safety Parse-safety Tests
+          @objective Drive usign's signature / public-key parser (its base64
+                     decoder) with a fuzzer under a sanitizer and with crafted
+                     boundary inputs.
+
+          @par Test Groups:
+          - @ref usign-ts-parse-safety-parse_drive - boundary and negative inputs
+          - @ref usign-ts-parse-safety-fuzz_parse - the fuzzing campaign
+
+          @par Requirements:
+          REQ-ROB-1, REQ-RES-1, REQ-SEC-1, REQ-SEC-2
+
+          @par Notes:
+          - The prologue builds the libFuzzer target under AddressSanitizer
+            with tapi_cc (decision D3, no hand-rolled fuzzer script).
+          - fuzz_parse runs single-process (decision D7). It fails only on a
+            campaign that did not fuzz; any crash is logged, not failed. The
+            pinned revision is a small, stable tool and is expected to produce
+            no crash.
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page usign-ts-parse-safety-prologue Parse-safety Group Prologue
+              @objective Fetch the source and build the ASan libFuzzer target.
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Create the corpus directories.
+              -# Fetch usign at its pin.
+              -# Build the libFuzzer target with -fsanitize=fuzzer,address.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Build the libFuzzer target under AddressSanitizer.
+
+                    - Fetch the pinned usign source.
+                    - Compile the harness against usign's in-tree base64
+                      decoder into one ASan target.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page usign-ts-parse-safety-epilogue Parse-safety Group Epilogue
+              @objective Finalize the parse-safety group.
+
+              @par Scenario:
+              -# Any saved inputs stay on the agent; nothing to undo (D5).
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the parse-safety group.
+
+                    - Saved inputs stay on the agent, out of the repo (D5).
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page usign-ts-parse-safety-parse_drive Boundary and Negative Inputs
+              @objective usign's parser survives crafted signature-file inputs
+                         on the pinned revision.
+
+              @par Requirements:
+              REQ-ROB-1, REQ-RES-1
+
+              @par Test Parameters:
+              | Parameter | Values                                            | Description               |
+              |===========|===================================================|===========================|
+              | scenario  | valid / empty / truncated-b64 / big-b64 / junk    | The crafted input         |
+
+              @par Scenario:
+              -# Parse the scenario parameter.
+              -# Prepare the input (the genuine signature fixture, or crafted
+                 bytes written to the agent).
+              -# Replay it against the ASan target as one program.
+              -# The target must exit 0 (no crash, no ASan error).
+
+              @par Expected Results:
+              - Every scenario exits 0: the parser handled the input.
+        -->
+        <run name="parse_drive">
+            <script name="parse_drive">
+                <objective>
+                    Deterministic boundary and negative signature-file inputs.
+
+                    - valid: a genuine signature file.
+                    - empty: a zero-byte buffer.
+                    - truncated-b64: a base64 body of invalid length.
+                    - big-b64: a base64 body far longer than the struct.
+                    - junk: bytes that are not base64.
+                    - Each must be handled without a crash (REQ-ROB-1).
+
+                    @md
+                </objective>
+            </script>
+
+            <arg name="scenario">
+                <value>valid</value>
+                <value>empty</value>
+                <value>truncated-b64</value>
+                <value>big-b64</value>
+                <value>junk</value>
+            </arg>
+        </run>
+
+        <!-- @page usign-ts-parse-safety-fuzz_parse Fuzzing Campaign
+              @objective Fuzz usign's base64 signature parser under a sanitizer
+                         and prove the campaign really fuzzed.
+
+              @par Requirements:
+              REQ-SEC-1, REQ-SEC-2
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Run the libFuzzer campaign through tapi_fuzz (single-process).
+              -# Check the campaign executed and coverage moved.
+              -# Collect, deduplicate and log any crashes (D7).
+
+              @par Expected Results:
+              - The iteration passes when the campaign fuzzed; it fails only
+                when the campaign did not run (a broken harness). No crash is
+                expected on the pinned revision.
+        -->
+        <run name="fuzz_parse">
+            <script name="fuzz_parse">
+                <objective>
+                    Fuzzing campaign over usign's base64 signature parser (ASan).
+
+                    - Fails only if tapi_fuzz_check_progress fails and no usign
+                      parse frame was reached.
+                    - Any crash is logged, not failed (decision D7).
+
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>
